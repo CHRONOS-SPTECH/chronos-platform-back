@@ -1,2 +1,5 @@
 .idea
 .gitignore
+.env
+.env.*
+!.env.example
