@@ -14,6 +14,7 @@ import chronos.tech.domain.port.ChamadaAulaRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.CacheEvict;
 
 import java.util.List;
 
@@ -26,12 +27,16 @@ public class ChamadaAulaService implements ChamadaAulaUseCase {
 
     public List<ChamadaAulaResponseDTO> getAllChamadas() { return repository.findAll().stream().map(mapper::toResponse).toList(); }
     public ChamadaAulaResponseDTO getChamada(Long id) { return mapper.toResponse(repository.findById(id).orElseThrow(() -> new RuntimeException("Chamada nao encontrada: " + id))); }
+    @CacheEvict(cacheNames = "aulas-detalhadas", allEntries = true)
     public ChamadaAulaResponseDTO saveChamada(ChamadaAulaRequestDTO dto) { return mapper.toResponse(repository.save(mapper.toModel(dto))); }
+    @CacheEvict(cacheNames = "aulas-detalhadas", allEntries = true)
     public ChamadaAulaResponseDTO updateChamada(Long id, ChamadaAulaRequestDTO dto) { ChamadaAula c = repository.findById(id).orElseThrow(() -> new RuntimeException("Chamada nao encontrada: " + id)); mapper.updateFromDto(dto, c); return mapper.toResponse(repository.save(c)); }
+    @CacheEvict(cacheNames = "aulas-detalhadas", allEntries = true)
     public void deleteChamada(Long id) { repository.deleteById(id); }
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = "aulas-detalhadas", allEntries = true)
     public List<ChamadaAulaResponseDTO> saveListaChamada(ListaChamadaAulaRequestDTO dto) {
 
         List<ChamadaAula> chamadas = dto.alunos().stream().map(aluno -> {

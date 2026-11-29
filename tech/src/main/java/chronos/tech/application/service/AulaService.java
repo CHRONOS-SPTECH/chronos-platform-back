@@ -30,6 +30,8 @@ import chronos.tech.domain.port.MatriculaTurmaRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
@@ -65,6 +67,7 @@ public class AulaService implements AulaUseCase {
     }
 
     @Override
+    @Cacheable(cacheNames = "aulas", key = "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort")
     public Page<AulaResponseDTO> getAllAulas(Pageable pageable) {
         return repository.findAll(pageable).map(mapper::toResponse);
     }
@@ -74,6 +77,7 @@ public class AulaService implements AulaUseCase {
                 .orElseThrow(() -> new RuntimeException("Aula nao encontrada: " + id)));
     }
 
+    @CacheEvict(cacheNames = {"aulas", "aulas-detalhadas"}, allEntries = true)
     public AulaResponseDTO saveAula(AulaRequestDTO dto) {
         Aula aula = mapper.toModel(dto);
 
@@ -83,6 +87,7 @@ public class AulaService implements AulaUseCase {
         return mapper.toResponse(repository.save(aula));
     }
 
+    @CacheEvict(cacheNames = {"aulas", "aulas-detalhadas"}, allEntries = true)
     public AulaResponseDTO updateAula(Integer id, AulaRequestDTO dto) {
         Aula a = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Aula nao encontrada: " + id));
@@ -90,6 +95,7 @@ public class AulaService implements AulaUseCase {
         return mapper.toResponse(repository.save(a));
     }
 
+    @CacheEvict(cacheNames = {"aulas", "aulas-detalhadas"}, allEntries = true)
     public void deleteAula(Integer id) {
         repository.deleteById(id);
     }
@@ -143,6 +149,7 @@ public class AulaService implements AulaUseCase {
     }
 
     @Override
+    @Cacheable(cacheNames = "aulas-detalhadas", key = "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort")
     public Page<AulaComTemaEMateriaComInstrutorResponseDTO> getAllAulasDetails(Pageable pageable) {
         return repository.findAll(pageable).map(this::converterParaDtoCompleto);
     }
@@ -160,6 +167,7 @@ public class AulaService implements AulaUseCase {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = {"aulas", "aulas-detalhadas"}, allEntries = true)
     public RelatorioImportacaoResponseDTO importarCronograma(MultipartFile file) {
         List<ItemRelatorioImportacaoResponseDTO> falhas = new ArrayList<>();
         int totalSucesso = 0;
@@ -282,6 +290,7 @@ public class AulaService implements AulaUseCase {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = {"aulas", "aulas-detalhadas"}, allEntries = true)
     public void remanejarAulasEmLote(List<MovimentacaoAulaDTO> movimentacoes) {
         for (MovimentacaoAulaDTO mov : movimentacoes) {
             Aula aula = repository.findById(mov.idAula())

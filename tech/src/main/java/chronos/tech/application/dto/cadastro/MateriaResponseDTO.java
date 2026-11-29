@@ -1,4 +1,6 @@
 package chronos.tech.application.dto.cadastro;
 
-public record MateriaResponseDTO(Long id_materia, String nome, Long id_nivel) {
+import java.io.Serializable;
+
+public record MateriaResponseDTO(Long id_materia, String nome, Long id_nivel) implements Serializable {
 }

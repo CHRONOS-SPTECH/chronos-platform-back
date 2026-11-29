@@ -1,5 +1,7 @@
 package chronos.tech.application.dto.aula;
 
+import java.io.Serializable;
+
 import chronos.tech.application.dto.cadastro.MateriaResponseDTO;
 import chronos.tech.application.dto.cadastro.TemaAulaResponseDTO;
 import chronos.tech.application.dto.pessoa.PessoaResumidoResponseDTO;
@@ -7,7 +9,7 @@ import chronos.tech.application.dto.turma.TurmaResponseDTO;
 import lombok.Getter;
 
 @Getter
-public class AulaComTemaEMateriaComInstrutorResponseDTO {
+public class AulaComTemaEMateriaComInstrutorResponseDTO implements Serializable {
     private AulaResponseDTO aula;
     private TemaAulaResponseDTO tema;
     private MateriaResponseDTO materia;

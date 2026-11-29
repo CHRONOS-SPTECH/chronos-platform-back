@@ -1,5 +1,7 @@
 package chronos.tech.application.dto.aula;
 
+import java.io.Serializable;
+
 import chronos.tech.domain.model.enums.StatusAula;
 
 import java.sql.Time;
@@ -16,5 +18,5 @@ public record AulaResponseDTO(
         Long id_turma,
         Long id_tema,
         Long id_instrutor
-) {
+) implements Serializable {
 }
