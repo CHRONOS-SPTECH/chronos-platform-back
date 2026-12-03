@@ -2,6 +2,11 @@ package chronos.tech.infrastructure.web;
 
 import chronos.tech.application.dto.evento.EventoRequestDTO;
 import chronos.tech.application.dto.evento.EventoResponseDTO;
+import chronos.tech.application.dto.evento.EventoChamadaResponseDTO;
+import chronos.tech.application.dto.evento.AtualizarChamadaEventoRequestDTO;
+import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaRequestDTO;
+import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaResponseDTO;
+import chronos.tech.application.service.ChamadaEventoService;
 import chronos.tech.application.port.in.EventoUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -25,6 +30,26 @@ import java.util.List;
 public class EventoController {
 
     private final EventoUseCase service;
+    private final ChamadaEventoService chamadaEventoService;
+
+    @GetMapping("/{id}/chamada")
+    public ResponseEntity<EventoChamadaResponseDTO> getChamada(@PathVariable Integer id) {
+        return ResponseEntity.ok(chamadaEventoService.getChamada(id));
+    }
+
+    @PutMapping("/{id}/chamada")
+    public ResponseEntity<EventoChamadaResponseDTO> atualizarChamada(
+            @PathVariable Integer id,
+            @RequestBody @Validated AtualizarChamadaEventoRequestDTO request) {
+        return ResponseEntity.ok(chamadaEventoService.atualizarChamada(id, request));
+    }
+
+    @PostMapping("/{id}/chamada/biometria")
+    public ResponseEntity<ConfirmarPresencaBiometriaResponseDTO> confirmarPresencaBiometria(
+            @PathVariable Integer id,
+            @RequestBody @Validated ConfirmarPresencaBiometriaRequestDTO request) {
+        return ResponseEntity.ok(chamadaEventoService.confirmarPresencaBiometria(id, request));
+    }
 
     @Operation(
             summary = "Listar todos os eventos",

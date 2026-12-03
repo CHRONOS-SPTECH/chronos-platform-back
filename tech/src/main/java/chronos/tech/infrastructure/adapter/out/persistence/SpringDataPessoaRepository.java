@@ -40,6 +40,9 @@ public interface SpringDataPessoaRepository extends JpaRepository<Pessoa, Long> 
             countQuery = "SELECT COUNT(p.idPessoa) FROM pessoa p WHERE p.tipoVinculo.nome_vinculo = :nomeVinculo AND p.dataSaida IS NULL")
     Page<Pessoa> findByTipoVinculo(@Param("nomeVinculo") String nomeVinculo, Pageable pageable);
 
+    @Query("SELECT p FROM pessoa p WHERE LOWER(p.tipoVinculo.nome_vinculo) = 'membro força viva' AND p.dataSaida IS NULL ORDER BY p.nome ASC")
+    List<Pessoa> findInstrutoresAtivos();
+
     @Query("""
             SELECT new chronos.tech.domain.model.classes.EventoDestinatario(p.nome, p.email)
             FROM pessoa p

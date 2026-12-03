@@ -16,6 +16,8 @@ public interface PessoaRepository {
 
     Page<Pessoa> findByTipoVinculo(String nomeVinculo, Pageable pageable);
 
+    List<Pessoa> findInstrutoresAtivos();
+
     Long countTotal();
 
     Long countByTipoVinculo(String nome);

@@ -34,6 +34,11 @@ public class PessoaRepositoryAdapter implements PessoaRepository {
     }
 
     @Override
+    public List<Pessoa> findInstrutoresAtivos() {
+        return repository.findInstrutoresAtivos();
+    }
+
+    @Override
     public Long countTotal() {
         return repository.countTotal();
     }

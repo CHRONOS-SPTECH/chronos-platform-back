@@ -30,5 +30,8 @@ public class ParticipacaoEvento {
     @MapsId("idTipoParticipacao")
     @JoinColumn(name = "id_tipo_participacao")
     private TipoParticipacao idTipoParticipacao;
+    @Column(nullable = true)
     private Boolean compareceu;
+    @Column(length = 500)
+    private String justificativa;
 }

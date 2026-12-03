@@ -10,4 +10,6 @@ public interface ParticipacaoRepository {
     Optional<ParticipacaoEvento> findById(Long id);
     ParticipacaoEvento save(ParticipacaoEvento participacaoEvento);
     void deleteById(Long id);
+    List<ParticipacaoEvento> findByEventoIdEvento(Integer eventoId);
+    java.util.Optional<ParticipacaoEvento> findByEventoIdEventoAndPessoaIdPessoa(Integer eventoId, Integer pessoaId);
 }
