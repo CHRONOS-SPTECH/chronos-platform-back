@@ -7,6 +7,7 @@ import chronos.tech.application.dto.pessoa.PessoaDetalhadaResponseDTO;
 import chronos.tech.application.dto.pessoa.PessoaFichaResponseDTO;
 import chronos.tech.application.dto.pessoa.PessoaResponseDTO;
 import chronos.tech.application.dto.pessoa.PessoaPublicoExternoListaResponseDTO;
+import chronos.tech.application.dto.pessoa.PessoaResumidoResponseDTO;
 import chronos.tech.application.port.in.PessoaUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import java.util.List;
 
 @RestController
 @RequestMapping("/pessoas")
@@ -47,6 +49,12 @@ public class PessoaController {
     public ResponseEntity<Page<PessoaPublicoExternoListaResponseDTO>> getAllPersons(
             @PageableDefault(size = 20, sort = "nome") Pageable pageable) {
         return ResponseEntity.ok(service.getAllPersons(pageable));
+    }
+
+    @Operation(summary = "Listar instrutores ativos", description = "Retorna pessoas ativas com vínculo Membro Força Viva")
+    @GetMapping("/instrutores")
+    public ResponseEntity<List<PessoaResumidoResponseDTO>> getInstrutores() {
+        return ResponseEntity.ok(service.getInstrutores());
     }
 
     @Operation(

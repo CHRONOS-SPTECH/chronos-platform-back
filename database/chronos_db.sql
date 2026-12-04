@@ -195,6 +195,7 @@ CREATE TABLE chamada_aula (
     id_aula INT NOT NULL,
     id_pessoa INT NOT NULL,
     compareceu TINYINT(1) NOT NULL DEFAULT 1,
+    justificativa VARCHAR(500) NULL,
     CONSTRAINT pk_chamada_aula PRIMARY KEY (id_aula, id_pessoa),
     CONSTRAINT fk_chamada_aula_ref FOREIGN KEY (id_aula)
         REFERENCES aula(id_aula) ON DELETE CASCADE,
@@ -257,7 +258,8 @@ CREATE TABLE participacao_evento (
     id_evento INT NOT NULL,
     id_pessoa INT NOT NULL,
     id_tipo_participacao INT NOT NULL,
-    compareceu TINYINT(1) NOT NULL DEFAULT 1,
+    compareceu TINYINT(1) NULL DEFAULT NULL,
+    justificativa VARCHAR(500) NULL,
     CONSTRAINT pk_participacao_evento PRIMARY KEY (id_evento, id_pessoa),
     CONSTRAINT fk_part_evento FOREIGN KEY (id_evento)
         REFERENCES evento(id_evento) ON DELETE CASCADE,

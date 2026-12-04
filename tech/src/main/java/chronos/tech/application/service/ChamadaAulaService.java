@@ -30,7 +30,7 @@ public class ChamadaAulaService implements ChamadaAulaUseCase {
     @CacheEvict(cacheNames = "aulas-detalhadas", allEntries = true)
     public ChamadaAulaResponseDTO saveChamada(ChamadaAulaRequestDTO dto) { return mapper.toResponse(repository.save(mapper.toModel(dto))); }
     @CacheEvict(cacheNames = "aulas-detalhadas", allEntries = true)
-    public ChamadaAulaResponseDTO updateChamada(Long id, ChamadaAulaRequestDTO dto) { ChamadaAula c = repository.findById(id).orElseThrow(() -> new RuntimeException("Chamada nao encontrada: " + id)); mapper.updateFromDto(dto, c); return mapper.toResponse(repository.save(c)); }
+    public ChamadaAulaResponseDTO updateChamada(Long id, ChamadaAulaRequestDTO dto) { ChamadaAula c = repository.findById(id).orElseThrow(() -> new RuntimeException("Chamada nao encontrada: " + id)); mapper.updateFromDto(dto, c); c.setJustificativa(dto.justificativa()); return mapper.toResponse(repository.save(c)); }
     @CacheEvict(cacheNames = "aulas-detalhadas", allEntries = true)
     public void deleteChamada(Long id) { repository.deleteById(id); }
 
@@ -43,7 +43,8 @@ public class ChamadaAulaService implements ChamadaAulaUseCase {
             ChamadaAulaRequestDTO individualDto = new ChamadaAulaRequestDTO(
                     Long.valueOf(dto.id_aula()),
                     aluno.id_pessoa(),
-                    aluno.compareceu()
+                    aluno.compareceu(),
+                    aluno.justificativa()
             );
             return mapper.toModel(individualDto);
         }).toList();

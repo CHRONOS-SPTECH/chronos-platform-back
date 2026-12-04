@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import chronos.tech.domain.model.classes.ParticipacaoEvento;
 
 @Component
 @RequiredArgsConstructor
@@ -31,5 +32,15 @@ public class ParticipacaoRepositoryAdapter implements ParticipacaoRepository {
     @Override
     public void deleteById(Long id) {
         repository.deleteById(id);
+    }
+
+    @Override
+    public List<ParticipacaoEvento> findByEventoIdEvento(Integer eventoId) {
+        return repository.findByEventoIdEvento(eventoId);
+    }
+
+    @Override
+    public Optional<ParticipacaoEvento> findByEventoIdEventoAndPessoaIdPessoa(Integer eventoId, Integer pessoaId) {
+        return repository.findByEventoIdEventoAndPessoaIdPessoa(eventoId, pessoaId);
     }
 }
