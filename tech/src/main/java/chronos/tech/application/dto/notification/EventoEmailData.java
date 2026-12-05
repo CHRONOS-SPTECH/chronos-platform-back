@@ -10,6 +10,8 @@ public record EventoEmailData(
         Integer eventoId,
         String titulo,
         String descricao,
+        boolean incluirPublicoExterno,
+        List<EventoDestinatario> destinatariosExternos,
         String local,
         LocalDate data,
         LocalTime horaInicio,

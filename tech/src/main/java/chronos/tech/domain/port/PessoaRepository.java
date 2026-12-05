@@ -20,6 +20,8 @@ public interface PessoaRepository {
 
     Long countByTipoVinculo(String nome);
 
+    Optional<Pessoa> findByEmail(String email);
+
     Long countMembrosAtivos();
 
     List<Object[]> countByGenero();

@@ -23,7 +23,9 @@ public class EventoEmailTemplateRenderer {
         }
     }
 
-    public String render(EventoEmailData evento, String nomeDestinatario) {
+    public String render(EventoEmailData evento, String nome) { return render(evento, nome, null); }
+
+    public String render(EventoEmailData evento, String nomeDestinatario, String linkInscricao) {
         return template
                 .replace("{{nome_destinatario}}", escape(nomeDestinatario))
                 .replace("{{titulo}}", escape(evento.titulo()))
@@ -31,9 +33,16 @@ public class EventoEmailTemplateRenderer {
                 .replace("{{local}}", escape(valorOu(evento.local(), "Local a confirmar")))
                 .replace("{{data}}", evento.data().format(DATA))
                 .replace("{{hora_inicio}}", evento.horaInicio().format(HORA))
-                .replace("{{hora_fim}}", evento.horaFim().format(HORA));
+                .replace("{{hora_fim}}", evento.horaFim().format(HORA))
+                .replace("{{bloco_inscricao}}", blocoInscricao(linkInscricao));
     }
 
+    private String blocoInscricao(String link) {
+        if (link == null) return "";
+        return "<p style=\"margin:26px 0 0;\"><a href=\"" + HtmlUtils.htmlEscape(link)
+                + "\" style=\"display:inline-block;background:#1E7A3C;color:#fff;padding:12px 22px;"
+                + "border-radius:8px;text-decoration:none;font-weight:bold;\">Quero me inscrever</a></p>";
+    }
     private String escape(String value) {
         return HtmlUtils.htmlEscape(valorOu(value, ""));
     }

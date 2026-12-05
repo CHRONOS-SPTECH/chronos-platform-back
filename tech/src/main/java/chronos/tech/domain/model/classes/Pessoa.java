@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -24,6 +25,10 @@ public class Pessoa {
     private String nome;
     private String email;
     private String telefone;
+    @Column(name = "aceita_email_automatico", nullable = false)
+    private Boolean aceitaEmailAutomatico = false;
+    @Column(name = "data_consentimento_email")
+    private LocalDateTime dataConsentimentoEmail;
     private String genero;
     private String cpf;
     private Boolean bolsista;
