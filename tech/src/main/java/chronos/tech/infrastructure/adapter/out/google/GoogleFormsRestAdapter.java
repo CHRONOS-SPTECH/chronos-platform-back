@@ -36,8 +36,8 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
     private final String oauthClientSecret;
     private final String oauthRefreshToken;
     private volatile GoogleCredentials oauthCredentials;
-    private final RestClient forms = RestClient.create("https://forms.googleapis.com/v1");
-    private final RestClient drive = RestClient.create("https://www.googleapis.com/drive/v3");
+    private final RestClient forms = criarClienteGoogle("https://forms.googleapis.com/v1");
+    private final RestClient drive = criarClienteGoogle("https://www.googleapis.com/drive/v3");
 
     public GoogleFormsRestAdapter(
             @Value("${chronos.google.auth-mode:service-account}") String authMode,
@@ -68,7 +68,7 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         // 1) cria o formulário vazio. title aparece para quem responde; documentTitle nomeia o arquivo no Drive.
         String tituloFormulario = "Inscrição: " + tituloEvento;
         Map<String, Object> form = forms.post().uri("/forms")
-                .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("info", Map.of(
                         "title", tituloFormulario,
                         "documentTitle", tituloFormulario)))
@@ -105,10 +105,8 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
     @SuppressWarnings("unchecked")
     public List<RespostaFormulario> buscarRespostas(String formId) {
         // As respostas vêm indexadas por "questionId", então primeiro descobrimos o id de cada pergunta.
-        RestClient.RequestHeadersSpec<?> requisicaoFormulario = forms.get()
-                .uri("/forms/{id}", formId)
-                .header("Authorization", bearer());
-        Map<String, Object> form = requisicaoFormulario.retrieve().body(JSON);
+        Map<String, Object> form = forms.get().uri("/forms/{id}", formId)
+                .retrieve().body(JSON);
         Map<String, String> idPorTitulo = new HashMap<>();
         for (var item : (List<Map<String, Object>>) form.getOrDefault("items", List.of())) {
             var questionItem = (Map<String, Object>) item.get("questionItem");
@@ -122,11 +120,10 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         String pagina = null;
         do {
             String token = pagina;
-            RestClient.RequestHeadersSpec<?> requisicaoRespostas = forms.get()
+            Map<String, Object> corpo = forms.get()
                     .uri(u -> u.path("/forms/{id}/responses")
                             .queryParamIfPresent("pageToken", Optional.ofNullable(token)).build(formId))
-                    .header("Authorization", bearer());
-            Map<String, Object> corpo = requisicaoRespostas.retrieve().body(JSON);
+                    .retrieve().body(JSON);
 
             for (var r : (List<Map<String, Object>>) corpo.getOrDefault("responses", List.of())) {
                 var respostas = (Map<String, Object>) r.getOrDefault("answers", Map.of());
@@ -155,6 +152,16 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         } catch (IOException e) {
             throw new IllegalStateException("Não foi possível obter o token do Google", e);
         }
+    }
+
+    private RestClient criarClienteGoogle(String baseUrl) {
+        return RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestInterceptor((request, body, execution) -> {
+                    request.getHeaders().set("Authorization", bearer());
+                    return execution.execute(request, body);
+                })
+                .build();
     }
 
     private GoogleCredentials oauthCredentials() {
@@ -186,7 +193,7 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
 
     private void enviar(RestClient cliente, String caminho, String id, Object corpo) {
         cliente.post().uri(caminho, id)
-                .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(corpo).retrieve().toBodilessEntity();
     }
 
