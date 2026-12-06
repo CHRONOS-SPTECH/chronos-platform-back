@@ -344,7 +344,11 @@ INSERT INTO turma (nome_turma, data_inicio, status_turma) VALUES
 ('N1 Turma XI', '2026-01-03', 'Em Andamento'),
 ('N2 Turma III', '2026-01-05', 'Em Andamento'),
 ('N2 Turma IV', '2026-01-01', 'Em Andamento'),
-('N3 Turma I', '2026-01-07', 'Em Andamento');
+('N3 Turma I', '2026-01-07', 'Em Andamento'),
+('Voluntariado', '2026-01-02', 'Em Andamento'),
+('Oficina de Artes', '2026-01-03', 'Em Andamento'),
+('Palestra Mensal', '2026-01-04', 'Em Andamento'),
+('Filosofia Prática', '2026-01-07', 'Em Andamento');
 
 INSERT INTO materia (id_nivel, nome) VALUES
 (1, 'Filosofia para Viver'),
