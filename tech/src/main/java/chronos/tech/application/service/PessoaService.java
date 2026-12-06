@@ -12,6 +12,7 @@ import chronos.tech.application.dto.pessoa.HistoricoAcademicoDetalheResponseDTO;
 import chronos.tech.application.dto.pessoa.TurmaPessoaDetalheResponseDTO;
 import chronos.tech.application.mapper.EnderecoPessoaMapper;
 import chronos.tech.application.dto.pessoa.PessoaResponseDTO;
+import chronos.tech.application.dto.pessoa.PessoaResumidoResponseDTO;
 import chronos.tech.application.dto.pessoa.AlunoListaResponseDTO;
 import chronos.tech.application.dto.pessoa.PessoaPublicoExternoListaResponseDTO;
 import chronos.tech.application.mapper.PessoaMapper;
@@ -137,6 +138,14 @@ public class PessoaService implements PessoaUseCase {
     public Page<PessoaPublicoExternoListaResponseDTO> getAllPersons(Pageable pageable) {
         return repository.findByTipoVinculo("Público Externo", normalize(pageable))
                 .map(this::toPublicoExternoLista);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PessoaResumidoResponseDTO> getInstrutores() {
+        return repository.findInstrutoresAtivos().stream()
+                .map(mapper::toResumidoResponse)
+                .toList();
     }
 
     @Override

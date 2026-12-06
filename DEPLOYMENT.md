@@ -13,7 +13,7 @@ O backend publica mensagens JSON no RabbitMQ para o microserviço de e-mail, nã
 
 ## Variáveis necessárias
 
-Copie `.env.example` para `.env` e substitua os exemplos. Obrigatórias para o `deploy.sh`:
+Copie `.env.example` para `.env` e substitua os exemplos. Todas as variáveis abaixo devem estar preenchidas para o `deploy.sh`:
 
 | Variável | Uso |
 | --- | --- |
@@ -21,10 +21,12 @@ Copie `.env.example` para `.env` e substitua os exemplos. Obrigatórias para o `
 | `MYSQL_ROOT_PASSWORD` | Senha de administração inicial do MySQL |
 | `JWT_SECRET` | Segredo JWT, mínimo 32 caracteres |
 | `CRYPTO_ENCRYPTION_KEY` | Chave estável (mínimo 32 caracteres) usada pelo AES no backend |
-| `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` | Usuário não guest para a conexão interna |
+| `REDIS_PASSWORD` | Senha do Redis |
+| `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `RABBITMQ_VIRTUAL_HOST` | Usuário, senha e vhost da conexão interna |
+| `EMAIL_RABBITMQ_EXCHANGE`, `EMAIL_RABBITMQ_ROUTING_KEY`, `EMAIL_SENDER_ADDRESS`, `BACKEND_BIND_ADDRESS` | Configuração do publisher e endereço de bind do backend |
 | `AWS_S3_BUCKET`, `AWS_REGION` | Bucket privado e região. A instância precisa de Instance Profile com permissão S3 necessária |
 
-Também são suportadas `REDIS_PASSWORD`, `RABBITMQ_VIRTUAL_HOST`, `EMAIL_RABBITMQ_EXCHANGE`, `EMAIL_RABBITMQ_ROUTING_KEY`, `EMAIL_SENDER_ADDRESS` e `BACKEND_BIND_ADDRESS`. Redis pode ficar sem senha apenas em ambiente local isolado. Defina senha em produção.
+O script aplica `docker-compose.aws.yml` automaticamente quando esse arquivo existe ao lado do Compose principal. Esse arquivo não está presente neste repositório; mantenha-o no diretório de deploy se o CloudFormation depender dele. Redis sem senha não é aceito pelo deploy.
 
 **Preservação de dados criptografados:** antes de migrar uma instalação existente, defina `CRYPTO_ENCRYPTION_KEY` como o valor exato usado para cifrar os dados atuais. Trocar a chave impede a leitura de biometria previamente cifrada. Guarde-a de forma persistente e segura; não rotacione sem migração dos dados.
 
@@ -50,7 +52,7 @@ No Windows, copie o exemplo para `.env` e rode `docker compose up -d --build`; o
 
 1. Configure o Security Group da instância privada para aceitar TCP/8080 apenas do Security Group do Load Balancer. Não abra 3306, 6379, 5672 ou 15672. A porta de API publicada no host deve ser alcançável no IP privado `10.20.2.10`; o Nginx encaminha `/api/` conforme a configuração existente e deve remover o prefixo `/api`, como indicado no README.
 2. UserData instala Docker Engine e o plugin oficial Compose v2 pelo repositório Docker para Ubuntu 24.04, instala Git, cria `/opt/chronos`, clona/atualiza os repositórios e aplica `.env` com permissão `0600` usando o mecanismo de secrets selecionado. Evite embutir secrets no template ou script UserData.
-3. No diretório do backend, execute `sudo ./deploy.sh`. O script valida dependências e variáveis, roda `docker compose config`, constrói/inicia os serviços, espera o healthcheck da API e imprime estado/logs recentes em erro.
+3. No diretório do backend, execute `sudo ./deploy.sh`. O script valida dependências e variáveis sem executar o conteúdo de `.env`, valida a configuração Compose, atualiza imagens publicadas, constrói/inicia os serviços, espera a saúde real dos containers e imprime estado/logs recentes em erro. Se `docker-compose.aws.yml` existir, usa ambos os arquivos.
 4. Confirme `curl http://10.20.2.10:8080/actuator/health` na instância e teste a rota através do Load Balancer. Verifique permissão S3 da Instance Profile e conectividade do serviço de e-mail no RabbitMQ.
 
 ### Sugestões para o CloudFormation

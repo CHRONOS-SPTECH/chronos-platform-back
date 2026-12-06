@@ -15,6 +15,8 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 @Mapper(componentModel = "spring")
 public interface ParticipacaoMapper {
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "compareceu", ignore = true)
+    @Mapping(target = "justificativa", ignore = true)
     @Mapping(target = "evento", source = "id_evento")
     @Mapping(target = "pessoa", source = "id_pessoa")
     @Mapping(target = "idTipoParticipacao", source = "id_tipo_participacao")
@@ -27,6 +29,8 @@ public interface ParticipacaoMapper {
     ParticipacaoResponseDTO toResponse(ParticipacaoEvento participacaoEvento);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "compareceu", ignore = true)
+    @Mapping(target = "justificativa", ignore = true)
     @Mapping(target = "evento", source = "id_evento")
     @Mapping(target = "pessoa", source = "id_pessoa")
     @Mapping(target = "idTipoParticipacao", source = "id_tipo_participacao")

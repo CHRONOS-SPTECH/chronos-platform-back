@@ -8,6 +8,8 @@ import chronos.tech.application.dto.pessoa.PessoaFichaResponseDTO;
 import chronos.tech.application.dto.pessoa.PessoaResponseDTO;
 import chronos.tech.application.dto.pessoa.AlunoListaResponseDTO;
 import chronos.tech.application.dto.pessoa.PessoaPublicoExternoListaResponseDTO;
+import chronos.tech.application.dto.pessoa.PessoaResumidoResponseDTO;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +24,7 @@ public interface PessoaUseCase {
     PessoaResponseDTO pegarPorId(Long id);
 
     Page<PessoaPublicoExternoListaResponseDTO> getAllPersons(Pageable pageable);
+    List<PessoaResumidoResponseDTO> getInstrutores();
     Page<AlunoListaResponseDTO> getAllAlunos(Pageable pageable);
 
     PessoaResponseDTO updatePessoa(Long id, PessoaRequestDTO pessoaAtualizado);

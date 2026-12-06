@@ -1,6 +1,7 @@
 package chronos.tech.domain.model.classes;
 
 import chronos.tech.domain.model.enums.TipoHoraGerada;
+import chronos.tech.domain.model.converter.TipoHoraGeradaConverter;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -23,7 +24,7 @@ public class TipoParticipacao {
     private Integer idTipoParticipacao;
     private String descricao;
     @Column(name = "tipo_hora_gerada")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = TipoHoraGeradaConverter.class)
     private TipoHoraGerada tipoHoraGerada;
 
     @OneToMany(mappedBy = "idTipoParticipacao")

@@ -27,5 +27,7 @@ public class ChamadaAula {
     @JoinColumn(name = "id_pessoa")
     private Pessoa pessoa;
     private Boolean compareceu;
+    @Column(length = 500)
+    private String justificativa;
 
 }
