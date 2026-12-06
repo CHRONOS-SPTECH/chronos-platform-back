@@ -8,6 +8,7 @@ import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaRequestDTO;
 import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaResponseDTO;
 import chronos.tech.application.service.ChamadaEventoService;
 import chronos.tech.application.port.in.EventoUseCase;
+import chronos.tech.application.service.FormularioExternoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/eventos")
@@ -30,6 +32,24 @@ import java.util.List;
 public class EventoController {
 
     private final EventoUseCase service;
+    private final FormularioExternoService formularioExternoService;
+
+    @Operation(
+            summary = "Gera o formulario para externos",
+            description = "Retorna os formularios"
+    )
+    @ApiResponse(
+            responseCode = "200",
+            description = "Formularios retornadas com sucesso",
+            content = @Content(schema = @Schema(implementation = EventoResponseDTO.class))
+    )
+    @PostMapping("/{id}/formulario-externo")
+    public ResponseEntity<Map<String, String>> gerarFormularioExterno(@PathVariable Integer id) {
+        return formularioExternoService.garantirFormulario(id)
+                .map(url -> ResponseEntity.ok(Map.of("google_form_url", url)))
+                .orElse(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build());
+    }
+
     private final ChamadaEventoService chamadaEventoService;
 
     @GetMapping("/{id}/chamada")

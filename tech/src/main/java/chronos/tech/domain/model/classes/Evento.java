@@ -25,6 +25,10 @@ public class Evento {
         @Column(name = "id_evento")
         private Integer idEvento;
         private String titulo;
+        @Column(name = "google_form_id")
+        private String googleFormId;
+        @Column(name = "google_form_url")
+        private String googleFormUrl;
         @Column(name = "descricao", columnDefinition = "TEXT")
         private String descricao;
         @Column(name = "status_evento")
