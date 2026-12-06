@@ -9,11 +9,13 @@ import chronos.tech.domain.port.InscricaoExternaRepository;
 import chronos.tech.domain.port.PessoaRepository;
 import chronos.tech.domain.port.TipoVinculoRepository;
 import jakarta.transaction.Transactional;
-import jakarta.validation.constraints.Pattern;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+
+
 
 @Service
 @Slf4j
