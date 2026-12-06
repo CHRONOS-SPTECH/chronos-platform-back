@@ -22,8 +22,14 @@ public interface SpringDataPessoaRepository extends JpaRepository<Pessoa, Long> 
     @Query("SELECT COUNT(p) FROM pessoa p WHERE p.tipoVinculo.nome_vinculo = :nome")
     Long countByTipoVinculo(@Param("nome") String nome);
 
-    @Query("SELECT COUNT(p) FROM pessoa p WHERE p.dataMembro IS NOT NULL AND p.dataSaida IS NULL")
+    @Query("SELECT COUNT(p) FROM pessoa p WHERE p.tipoVinculo.idTipoVinculo = :id")
+    Long countByTipoVinculoId(@Param("id") Integer id);
+
+    @Query("SELECT COUNT(p) FROM pessoa p WHERE p.tipoVinculo.idTipoVinculo IN (3, 4) AND p.dataSaida IS NULL")
     Long countMembrosAtivos();
+
+    @Query("SELECT COUNT(p) FROM pessoa p WHERE p.tipoVinculo.idTipoVinculo IN (3, 4)")
+    Long countMembros();
 
     @Query("SELECT p.genero, COUNT(p) FROM pessoa p GROUP BY p.genero")
     List<Object[]> countByGenero();
@@ -40,13 +46,17 @@ public interface SpringDataPessoaRepository extends JpaRepository<Pessoa, Long> 
             countQuery = "SELECT COUNT(p.idPessoa) FROM pessoa p WHERE p.tipoVinculo.nome_vinculo = :nomeVinculo AND p.dataSaida IS NULL")
     Page<Pessoa> findByTipoVinculo(@Param("nomeVinculo") String nomeVinculo, Pageable pageable);
 
-    @Query("SELECT p FROM pessoa p WHERE LOWER(p.tipoVinculo.nome_vinculo) = 'membro força viva' AND p.dataSaida IS NULL ORDER BY p.nome ASC")
+    @Query("SELECT p FROM pessoa p WHERE p.tipoVinculo.idTipoVinculo = 4 AND p.dataSaida IS NULL ORDER BY p.nome ASC")
     List<Pessoa> findInstrutoresAtivos();
+
+    @Query(value = "SELECT p FROM pessoa p WHERE p.tipoVinculo.idTipoVinculo = :id AND p.dataSaida IS NULL",
+            countQuery = "SELECT COUNT(p.idPessoa) FROM pessoa p WHERE p.tipoVinculo.idTipoVinculo = :id AND p.dataSaida IS NULL")
+    Page<Pessoa> findByTipoVinculoId(@Param("id") Integer idTipoVinculo, Pageable pageable);
 
     @Query("""
             SELECT new chronos.tech.domain.model.classes.EventoDestinatario(p.nome, p.email)
             FROM pessoa p
-            WHERE p.tipoVinculo.nome_vinculo = :tipoVinculo
+            WHERE p.tipoVinculo.idTipoVinculo = 1
               AND p.dataSaida IS NULL
               AND p.email IS NOT NULL
               AND TRIM(p.email) <> ''
@@ -54,11 +64,9 @@ public interface SpringDataPessoaRepository extends JpaRepository<Pessoa, Long> 
                   SELECT m.id FROM matricula_turma m WHERE m.pessoa = p
               )
             """)
-    List<EventoDestinatario> findPublicoExternoAtivoSemMatricula(
-            @Param("tipoVinculo") String tipoVinculo
-    );
+    List<EventoDestinatario> findPublicoExternoAtivoSemMatricula();
 
-    @Query("SELECT p FROM pessoa p WHERE p.dataSaida IS NULL AND LOWER(p.tipoVinculo.nome_vinculo) IN ('provacionista', 'membro', 'membro força viva')")
+    @Query("SELECT p FROM pessoa p WHERE p.dataSaida IS NULL AND p.tipoVinculo.idTipoVinculo IN (2, 3, 4)")
     List<Pessoa> findActiveStudents();
 
     @Query("SELECT COUNT(p) FROM pessoa p WHERE p.dataSaida IS NULL AND LOWER(p.tipoVinculo.nome_vinculo) IN ('provacionista', 'membro', 'membro força viva')")

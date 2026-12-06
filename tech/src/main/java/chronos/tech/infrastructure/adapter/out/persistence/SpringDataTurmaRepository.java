@@ -15,6 +15,8 @@ public interface SpringDataTurmaRepository extends JpaRepository<Turma, Integer>
     Long countByStatus(@Param("status") StatusTurma status);
 
     Optional<Turma> findByNomeTurma(String nomeTurma);
+    boolean existsByNomeTurmaIgnoreCase(String nomeTurma);
+    boolean existsByNomeTurmaIgnoreCaseAndIdTurmaNot(String nomeTurma, Integer idTurma);
 
     List<Turma> findByStatusTurma(StatusTurma statusTurma);
 }

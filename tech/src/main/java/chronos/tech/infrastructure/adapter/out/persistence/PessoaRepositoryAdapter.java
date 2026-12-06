@@ -39,6 +39,11 @@ public class PessoaRepositoryAdapter implements PessoaRepository {
     }
 
     @Override
+    public Page<Pessoa> findByTipoVinculoId(Integer idTipoVinculo, Pageable pageable) {
+        return repository.findByTipoVinculoId(idTipoVinculo, pageable);
+    }
+
+    @Override
     public Long countTotal() {
         return repository.countTotal();
     }
@@ -49,9 +54,15 @@ public class PessoaRepositoryAdapter implements PessoaRepository {
     }
 
     @Override
+    public Long countByTipoVinculoId(Integer id) { return repository.countByTipoVinculoId(id); }
+
+    @Override
     public Long countMembrosAtivos() {
         return repository.countMembrosAtivos();
     }
+
+    @Override
+    public Long countMembros() { return repository.countMembros(); }
 
     @Override
     public List<Object[]> countByGenero() {
@@ -75,7 +86,7 @@ public class PessoaRepositoryAdapter implements PessoaRepository {
 
     @Override
     public List<EventoDestinatario> findPublicoExternoAtivoSemMatricula() {
-        return repository.findPublicoExternoAtivoSemMatricula("Público Externo");
+        return repository.findPublicoExternoAtivoSemMatricula();
     }
 
     @Override

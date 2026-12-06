@@ -278,6 +278,7 @@ class MatriculaTurmaServiceTest {
         pessoa.setIdPessoa(1);
         pessoa.setDataSaida(null);
         TipoVinculo tipo = new TipoVinculo();
+        tipo.setIdTipoVinculo(3);
         tipo.setNome_vinculo("Membro");
         pessoa.setTipoVinculo(tipo);
         return pessoa;

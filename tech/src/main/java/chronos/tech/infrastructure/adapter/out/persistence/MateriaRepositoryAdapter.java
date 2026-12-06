@@ -32,4 +32,12 @@ public class MateriaRepositoryAdapter implements MateriaRepository {
     public void deleteById(Long id) {
         repository.deleteById(id);
     }
+
+    @Override
+    public boolean existsByNomeIgnoreCase(String nome) { return repository.existsByNomeIgnoreCase(nome); }
+
+    @Override
+    public boolean existsByNomeIgnoreCaseAndIdMateriaNot(String nome, Integer idMateria) {
+        return repository.existsByNomeIgnoreCaseAndIdMateriaNot(nome, idMateria);
+    }
 }

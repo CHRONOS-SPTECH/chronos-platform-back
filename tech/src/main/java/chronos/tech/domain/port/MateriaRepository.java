@@ -10,4 +10,6 @@ public interface MateriaRepository {
     Optional<Materia> findById(Long id);
     Materia save(Materia materia);
     void deleteById(Long id);
+    boolean existsByNomeIgnoreCase(String nome);
+    boolean existsByNomeIgnoreCaseAndIdMateriaNot(String nome, Integer idMateria);
 }

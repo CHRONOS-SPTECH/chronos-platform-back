@@ -13,7 +13,7 @@ import java.util.List;
 
 public interface SpringDataAulaRepository extends JpaRepository<Aula, Integer> {
 
-    @Query("SELECT DISTINCT a.instrutor FROM aula a WHERE a.instrutor IS NOT NULL")
+    @Query("SELECT p FROM pessoa p WHERE p.tipoVinculo.idTipoVinculo = 4 AND p.dataSaida IS NULL")
     List<Pessoa> findInstrutoresAtivos();
 
     List<Aula> findByDataAulaAndInstrutorIdPessoa(Date data, Integer instrutorId);

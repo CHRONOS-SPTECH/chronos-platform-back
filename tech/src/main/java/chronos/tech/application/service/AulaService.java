@@ -45,6 +45,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -79,7 +81,9 @@ public class AulaService implements AulaUseCase {
 
     @CacheEvict(cacheNames = {"aulas", "aulas-detalhadas"}, allEntries = true)
     public AulaResponseDTO saveAula(AulaRequestDTO dto) {
+        validarPeriodo(dto);
         Aula aula = mapper.toModel(dto);
+        validarConflitos(aula, null);
 
         aula.setStatusAula(StatusAula.AGENDADA);
         aula.setData_criacao_registro(LocalDateTime.now());
@@ -91,8 +95,44 @@ public class AulaService implements AulaUseCase {
     public AulaResponseDTO updateAula(Integer id, AulaRequestDTO dto) {
         Aula a = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Aula nao encontrada: " + id));
+        validarPeriodo(dto);
         mapper.updateFromDto(dto, a);
+        validarConflitos(a, id);
         return mapper.toResponse(repository.save(a));
+    }
+
+    private void validarPeriodo(AulaRequestDTO dto) {
+        if (dto.hora_inicio() != null && dto.hora_fim() != null && !dto.hora_fim().after(dto.hora_inicio())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A hora de término deve ser posterior à hora de início");
+        }
+    }
+
+    private void validarConflitos(Aula aula, Integer idIgnorado) {
+        if (aula.getDataAula() == null || aula.getHoraInicio() == null || aula.getHoraFim() == null) return;
+        Date data = aula.getDataAula() instanceof Date sqlDate ? sqlDate : new Date(aula.getDataAula().getTime());
+        var instrutor = aula.getInstrutor();
+        if (instrutor != null) {
+            List<Aula> existentes = idIgnorado == null
+                    ? repository.findByInstrutorIdPessoaAndDataAula(instrutor.getIdPessoa(), data)
+                    : repository.findByInstrutorIdPessoaAndDataAulaAndIdAulaNot(instrutor.getIdPessoa(), data, idIgnorado);
+            if (existentes.stream().anyMatch(a -> sobrepoe(a, aula))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "O instrutor já possui aula nesse horário");
+            }
+        }
+        var turma = aula.getTurma();
+        if (turma != null) {
+            List<Aula> existentes = idIgnorado == null
+                    ? repository.findByTurmaIdTurmaAndDataAula(turma.getIdTurma(), data)
+                    : repository.findByTurmaIdTurmaAndDataAulaAndIdAulaNot(turma.getIdTurma(), data, idIgnorado);
+            if (existentes.stream().anyMatch(a -> sobrepoe(a, aula))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "A turma já possui aula nesse horário");
+            }
+        }
+    }
+
+    private boolean sobrepoe(Aula a, Aula b) {
+        return a.getHoraInicio() != null && a.getHoraFim() != null
+                && b.getHoraInicio().before(a.getHoraFim()) && b.getHoraFim().after(a.getHoraInicio());
     }
 
     @CacheEvict(cacheNames = {"aulas", "aulas-detalhadas"}, allEntries = true)

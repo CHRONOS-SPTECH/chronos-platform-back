@@ -119,7 +119,7 @@ class PessoaServiceTest {
     void deveListarTodasAsPessoas() {
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(repository.findByTipoVinculo(eq("Público Externo"), any(Pageable.class)))
+        when(repository.findByTipoVinculoId(eq(1), any(Pageable.class)))
                 .thenReturn(Page.empty(pageable));
 
         Page<?> resultado = service.getAllPersons(pageable);
@@ -180,7 +180,7 @@ class PessoaServiceTest {
     void deveRetornarListaVaziaQuandoNaoExistiremPessoas() {
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(repository.findByTipoVinculo(eq("Público Externo"), any(Pageable.class)))
+        when(repository.findByTipoVinculoId(eq(1), any(Pageable.class)))
                 .thenReturn(Page.empty(pageable));
 
         Page<?> resultado = service.getAllPersons(pageable);
@@ -240,7 +240,7 @@ class PessoaServiceTest {
                 pessoa.getIdPessoa(), pessoa.getNome(), null, null, null, null, null, null, null, null, null, null, null
         );
 
-        when(repository.findByTipoVinculo(eq("Público Externo"), any(Pageable.class)))
+        when(repository.findByTipoVinculoId(eq(1), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(pessoa), pageable, 1));
         when(mapper.toDetalhadaResponse(pessoa)).thenReturn(response);
 
@@ -254,7 +254,7 @@ class PessoaServiceTest {
     void deveRetornarListaVaziaAoBuscarDetalhes() {
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(repository.findByTipoVinculo(eq("Público Externo"), any(Pageable.class)))
+        when(repository.findByTipoVinculoId(eq(1), any(Pageable.class)))
                 .thenReturn(Page.empty(pageable));
 
         Page<PessoaDetalhadaResponseDTO> resultado = service.getAllPersonsDetails(pageable);
@@ -380,7 +380,7 @@ class PessoaServiceTest {
     void devePropagarErroAoListarPessoas() {
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(repository.findByTipoVinculo(eq("Público Externo"), any(Pageable.class)))
+        when(repository.findByTipoVinculoId(eq(1), any(Pageable.class)))
                 .thenThrow(new RuntimeException("Falha no banco"));
 
         RuntimeException exception = assertThrows(

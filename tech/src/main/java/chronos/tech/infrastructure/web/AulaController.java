@@ -96,7 +96,7 @@ public class AulaController {
 
     @Operation(
             summary = "Atualizar aula",
-            description = "Atualiza uma aula existente"
+            description = "Atualiza uma aula existente. data_aula usa yyyy-MM-dd e hora_inicio/hora_fim aceitam HH:mm ou HH:mm:ss."
     )
     @ApiResponse(
             responseCode = "200",
@@ -108,6 +108,7 @@ public class AulaController {
             description = "Aula não encontrada",
             content = @Content
     )
+    @ApiResponse(responseCode = "409", description = "Conflito de horário com turma ou instrutor", content = @Content)
     @PutMapping("/{id}")
     public ResponseEntity<AulaResponseDTO> update(
             @PathVariable @Validated Integer id,

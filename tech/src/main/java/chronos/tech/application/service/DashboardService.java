@@ -26,14 +26,14 @@ public class DashboardService {
     private final AulaRepository aulaRepository;
 
     public DashboardResumoResponseDTO getResumo() {
-        Long total = pessoaRepository.countTotal();
-        Long membros = pessoaRepository.countByTipoVinculo("Membro");
-        Long membro_forca = pessoaRepository.countByTipoVinculo("Membro Força Viva");
-        Long provac = pessoaRepository.countByTipoVinculo("Provacionista");
-        Long externo = pessoaRepository.countByTipoVinculo("Público Externo");
-        Long instrutores = (long) aulaRepository.findInstrutoresAtivos().size();
+        Long membros = pessoaRepository.countByTipoVinculoId(3);
+        Long membro_forca = pessoaRepository.countByTipoVinculoId(4);
+        Long provac = pessoaRepository.countByTipoVinculoId(2);
+        Long externo = pessoaRepository.countByTipoVinculoId(1);
+        Long total = membros + membro_forca + provac + externo;
         Long membrosAtivos = pessoaRepository.countMembrosAtivos();
-        Long percentual = membros > 0 ? (membrosAtivos * 100) / membros : 0L;
+        Long totalMembros = pessoaRepository.countMembros();
+        Long percentual = totalMembros > 0 ? Math.round(membrosAtivos * 100.0 / totalMembros) : 0L;
         Long emAndamento = turmaRepository.countByStatus(StatusTurma.EM_ANDAMENTO);
         Long naoIniciadas = turmaRepository.countByStatus(StatusTurma.NAO_INICIADA);
 
@@ -77,33 +77,33 @@ public class DashboardService {
 
     public DashboardGeneroResponseDTO getGenero() {
         List<Object[]> raw = pessoaRepository.countByGenero();
-        Long total = pessoaRepository.countTotal();
+        Long total = raw.stream().mapToLong(row -> (Long) row[1]).sum();
 
         List<DashboardGeneroResponseDTO.GeneroDTO> distribuicao = new ArrayList<>();
         long somaPercentuais = 0;
-        DashboardGeneroResponseDTO.GeneroDTO maior = null;
+        List<Integer> indices = new ArrayList<>();
+        List<Double> restos = new ArrayList<>();
 
         for (Object[] row : raw) {
             String genero = (String) row[0];
             Long qtd = (Long) row[1];
-            long percentual = total > 0 ? (qtd * 100) / total : 0;
+            double exato = total > 0 ? qtd * 100.0 / total : 0;
+            long percentual = (long) Math.floor(exato);
             somaPercentuais += percentual;
             DashboardGeneroResponseDTO.GeneroDTO dto = new DashboardGeneroResponseDTO.GeneroDTO(genero, qtd, percentual);
             distribuicao.add(dto);
-            if (maior == null || qtd > maior.total()) maior = dto;
+            indices.add(distribuicao.size() - 1);
+            restos.add(exato - percentual);
         }
 
-        // Ajuste para garantir que percentuais somem 100
-        if (maior != null && somaPercentuais != 100) {
-            long diff = 100 - somaPercentuais;
-            DashboardGeneroResponseDTO.GeneroDTO finalMaior = maior;
-            distribuicao = distribuicao.stream()
-                    .map(d -> d.genero().equals(finalMaior.genero())
-                            ? new DashboardGeneroResponseDTO.GeneroDTO(d.genero(), d.total(), d.percentual() + diff)
-                            : d)
-                    .toList();
-            maior = new DashboardGeneroResponseDTO.GeneroDTO(maior.genero(), maior.total(), maior.percentual() + diff);
+        indices.sort((a, b) -> Double.compare(restos.get(b), restos.get(a)));
+        for (int i = 0; i < 100 - somaPercentuais && i < indices.size(); i++) {
+            int indice = indices.get(i);
+            var d = distribuicao.get(indice);
+            distribuicao.set(indice, new DashboardGeneroResponseDTO.GeneroDTO(d.genero(), d.total(), d.percentual() + 1));
         }
+        DashboardGeneroResponseDTO.GeneroDTO maior = distribuicao.stream()
+                .max(Comparator.comparingLong(DashboardGeneroResponseDTO.GeneroDTO::total)).orElse(null);
 
         String nota = "A base apresenta predominância " + (maior != null ? maior.genero() : "")
                 + " de " + (maior != null ? maior.percentual() : 0) + "%";

@@ -36,7 +36,7 @@ public class EngajamentoAtividadesRepositoryAdapter implements EngajamentoAtivid
         return repository.findParticipantesPresentesAte(data).stream()
                 .map(row -> new PessoaParticipanteResumo(
                         toInteger(row[0]),
-                        (String) row[1],
+                        toInteger(row[1]),
                         (LocalDate) row[2]
                 ))
                 .toList();

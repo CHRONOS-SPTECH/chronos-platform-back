@@ -71,7 +71,7 @@ public class PessoaService implements PessoaUseCase {
     @Override
     @Transactional(readOnly = true)
     public Page<PessoaDetalhadaResponseDTO> getAllPersonsDetails(Pageable pageable) {
-        return repository.findByTipoVinculo("Público Externo", normalize(pageable))
+        return repository.findByTipoVinculoId(1, normalize(pageable))
                 .map(mapper::toDetalhadaResponse);
     }
 
@@ -136,7 +136,7 @@ public class PessoaService implements PessoaUseCase {
     @Override
     @Transactional(readOnly = true)
     public Page<PessoaPublicoExternoListaResponseDTO> getAllPersons(Pageable pageable) {
-        return repository.findByTipoVinculo("Público Externo", normalize(pageable))
+        return repository.findByTipoVinculoId(1, normalize(pageable))
                 .map(this::toPublicoExternoLista);
     }
 

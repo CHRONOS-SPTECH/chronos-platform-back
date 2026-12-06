@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -30,12 +32,18 @@ public class MateriaService implements MateriaUseCase {
 
     @Override
     public MateriaResponseDTO saveMateria(MateriaRequestDTO materia) {
+        if (repository.existsByNomeIgnoreCase(materia.nome().trim())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma matéria com esse nome");
+        }
         return mapper.toResponse(repository.save(mapper.toModel(materia)));
     }
 
     @Override
     public MateriaResponseDTO updateMateria(Long id, MateriaRequestDTO materia) {
         Materia existente = repository.findById(id).orElseThrow(() -> new RuntimeException("Materia nao encontrada: " + id));
+        if (materia.nome() != null && repository.existsByNomeIgnoreCaseAndIdMateriaNot(materia.nome().trim(), existente.getIdMateria())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma matéria com esse nome");
+        }
         mapper.updateFromDto(materia, existente);
         return mapper.toResponse(repository.save(existente));
     }

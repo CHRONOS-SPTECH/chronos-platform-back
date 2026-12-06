@@ -1,10 +1,11 @@
 -- =============================================================================
 -- INICIALIZAÇÃO DO BANCO DE DADOS (AMBIENTE LIMPO)
 -- =============================================================================
-DROP DATABASE IF EXISTS chronos_db;
-CREATE DATABASE chronos_db
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS chronos_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
+ALTER DATABASE chronos_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 USE chronos_db;
 
@@ -71,7 +72,7 @@ CREATE TABLE tipo_participacao (
 
 CREATE TABLE turma (
     id_turma INT AUTO_INCREMENT PRIMARY KEY,
-    nome_turma VARCHAR(100) NOT NULL,
+    nome_turma VARCHAR(100) NOT NULL UNIQUE,
     data_inicio DATE NOT NULL,
     data_encerramento DATE NULL,
     status_turma ENUM('Nao Iniciada', 'Em Andamento', 'Concluida', 'Inativa') NOT NULL DEFAULT 'Nao Iniciada'
@@ -386,23 +387,17 @@ INSERT INTO pessoa (id_tipo_vinculo, nome, email, telefone, genero, cpf, bolsist
 (4, 'Carla Santos', 'carla@nacropoles.org', '11999990007', 'Feminino', '11111111107', 0, NULL, '2020-01-01', '2020-01-01'),
 (4, 'Patricia Costa', 'patricia@nacropoles.org', '11999990008', 'Feminino', '11111111108', 0, NULL, '2020-01-01', '2020-01-01'),
 (4, 'João Oliveira', 'joao@nacropoles.org', '11999990009', 'Masculino', '11111111109', 0, NULL, '2020-01-01', '2020-01-01'),
-(1, 'Daniel Costa Avelino', 'danielcosta3448@gmail.com', '(11) 99999-0001', 'Masculino', '12345678907', 1, '2006-02-12', '2026-01-20', '2026-01-20'),
-(1, 'Nathally Ribeiro', 'nathally@gmail.com', '(11) 99999-0002', 'Feminino', '45678912300', 1, '2006-01-31', '2026-01-20', '2026-01-20'),
-(1, 'Emilly Bastos Reis', 'emillybastos34@gmail.com', '(11) 99999-0003', 'Feminino', '98765432100', 1, '2006-12-20', '2026-01-20', '2026-01-20'),
+(1, 'Daniel Costa Avelino', 'danielcosta3448@gmail.com', '(11) 99999-0001', 'Masculino', '12345678907', 1, '2006-02-12', '2026-01-20', NULL),
+(1, 'Nathally Ribeiro', 'nathally@gmail.com', '(11) 99999-0002', 'Feminino', '45678912300', 1, '2006-01-31', '2026-01-20', NULL),
+(1, 'Emilly Bastos Reis', 'emillybastos34@gmail.com', '(11) 99999-0003', 'Feminino', '98765432100', 1, '2006-12-20', '2026-01-20', NULL),
 (2, 'Mateus Zozo', 'mateuszozo245@gmail.com', '(11) 99999-0004', 'Masculino', '32165498700', 0, '2006-05-17', '2026-01-20', NULL),
 (2, 'Fernando Lopes Alpe', 'lopesfernando@gmail.com', '(11) 99999-0005', 'Masculino', '78912345600', 0, '2006-10-25', '2026-01-20', NULL);
 
 -- 2.4 Vínculos Operacionais e Avaliações
 INSERT INTO matricula_turma (id_turma, id_pessoa, data_matricula) VALUES
-(1, 10, CURDATE()),
-(1, 11, CURDATE()),
-(2, 12, CURDATE()),
 (2, 13, CURDATE());
 
 INSERT INTO avaliacao_formacao_turma (id_turma, id_pessoa, status_avaliacao) VALUES
-(1, 10, 'PENDENTE'),
-(1, 11, 'PENDENTE'),
-(2, 12, 'PENDENTE'),
 (2, 13, 'PENDENTE');
 
 INSERT INTO gestao_secretaria (id_pessoa, id_secretaria, cargo_acesso) VALUES

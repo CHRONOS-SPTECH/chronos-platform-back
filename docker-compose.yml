@@ -6,11 +6,11 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/chronos_db?allowPublicKeyRetrieval=true&sslMode=DISABLED&useUnicode=yes&characterEncoding=UTF-8&useTimezone=true&serverTimezone=UTC
+      DB_URL: jdbc:mysql://mysql:3306/chronos_db?allowPublicKeyRetrieval=true&sslMode=DISABLED&useUnicode=yes&characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_ai_ci&useTimezone=true&serverTimezone=UTC
       REDIS_HOST: redis
       RABBITMQ_HOST: rabbitmq
     ports:
-      - "${BACKEND_BIND_ADDRESS:-0.0.0.0}:8080:8080"
+      - "${BACKEND_BIND_ADDRESS:-127.0.0.1}:8080:8080"
     depends_on:
       mysql:
         condition: service_healthy
@@ -22,6 +22,7 @@ services:
 
   mysql:
     image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: chronos_db

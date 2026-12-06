@@ -6,11 +6,25 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.CacheManager;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 @Configuration
 public class CacheConfig implements CachingConfigurer {
 
     private static final Logger log = LoggerFactory.getLogger(CacheConfig.class);
+
+    @Bean
+    public CacheManager cacheManager(ObjectProvider<RedisConnectionFactory> redisConnectionFactory) {
+        RedisConnectionFactory factory = redisConnectionFactory.getIfAvailable();
+        return factory == null
+                ? new ConcurrentMapCacheManager("aulas", "aulas-detalhadas")
+                : RedisCacheManager.builder(factory).build();
+    }
 
     @Override
     public CacheErrorHandler errorHandler() {
