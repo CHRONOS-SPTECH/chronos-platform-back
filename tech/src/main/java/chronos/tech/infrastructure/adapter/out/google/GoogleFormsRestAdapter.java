@@ -105,8 +105,10 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
     @SuppressWarnings("unchecked")
     public List<RespostaFormulario> buscarRespostas(String formId) {
         // As respostas vêm indexadas por "questionId", então primeiro descobrimos o id de cada pergunta.
-        Map<String, Object> form = forms.get().uri("/forms/{id}", formId)
-                .header("Authorization", bearer()).retrieve().body(JSON);
+        RestClient.RequestHeadersSpec<?> requisicaoFormulario = forms.get()
+                .uri("/forms/{id}", formId)
+                .header("Authorization", bearer());
+        Map<String, Object> form = requisicaoFormulario.retrieve().body(JSON);
         Map<String, String> idPorTitulo = new HashMap<>();
         for (var item : (List<Map<String, Object>>) form.getOrDefault("items", List.of())) {
             var questionItem = (Map<String, Object>) item.get("questionItem");
@@ -120,10 +122,11 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         String pagina = null;
         do {
             String token = pagina;
-            Map<String, Object> corpo = forms.get()
+            RestClient.RequestHeadersSpec<?> requisicaoRespostas = forms.get()
                     .uri(u -> u.path("/forms/{id}/responses")
                             .queryParamIfPresent("pageToken", Optional.ofNullable(token)).build(formId))
-                    .header("Authorization", bearer()).retrieve().body(JSON);
+                    .header("Authorization", bearer());
+            Map<String, Object> corpo = requisicaoRespostas.retrieve().body(JSON);
 
             for (var r : (List<Map<String, Object>>) corpo.getOrDefault("responses", List.of())) {
                 var respostas = (Map<String, Object>) r.getOrDefault("answers", Map.of());
