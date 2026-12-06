@@ -21,7 +21,12 @@ public class TipoParticipacaoRepositoryAdapter implements TipoParticipacaoReposi
 
     @Override
     public Optional<TipoParticipacao> findById(Long id) {
-        return repository.findById(id);
+        return repository.findById(Math.toIntExact(id));
+    }
+
+    @Override
+    public Optional<TipoParticipacao> findByDescricao(String descricao) {
+        return repository.findByDescricao(descricao);
     }
 
     @Override
@@ -31,6 +36,6 @@ public class TipoParticipacaoRepositoryAdapter implements TipoParticipacaoReposi
 
     @Override
     public void deleteById(Long id) {
-        repository.deleteById(id);
+        repository.deleteById(Math.toIntExact(id));
     }
 }

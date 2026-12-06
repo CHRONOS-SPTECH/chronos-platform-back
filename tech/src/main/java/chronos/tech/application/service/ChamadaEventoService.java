@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.text.Normalizer;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 @RequiredArgsConstructor
 public class ChamadaEventoService {
     private static final int PRAZO_EDICAO_DIAS = 30;
+    private static final ZoneId FUSO_NEGOCIO = ZoneId.of("America/Sao_Paulo");
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 
     private final EventoRepository eventoRepository;
@@ -43,7 +45,7 @@ public class ChamadaEventoService {
     public ConfirmarPresencaBiometriaResponseDTO confirmarPresencaBiometria(
             Integer eventoId, ConfirmarPresencaBiometriaRequestDTO request) {
         Evento evento = buscarEvento(eventoId);
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(FUSO_NEGOCIO);
         if (hoje.isBefore(evento.getDataEvento()) || hoje.isAfter(evento.getDataEvento().plusDays(PRAZO_EDICAO_DIAS))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A chamada só pode ser preenchida no dia do evento e editada por até 30 dias depois.");
@@ -104,7 +106,7 @@ public class ChamadaEventoService {
     public EventoChamadaResponseDTO getChamada(Integer eventoId) {
         Evento evento = buscarEvento(eventoId);
         List<ParticipacaoEvento> participacoes = participacaoRepository.findByEventoIdEvento(eventoId);
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(FUSO_NEGOCIO);
         boolean podeEditar = !hoje.isBefore(evento.getDataEvento())
                 && !hoje.isAfter(evento.getDataEvento().plusDays(PRAZO_EDICAO_DIAS));
 
@@ -118,7 +120,7 @@ public class ChamadaEventoService {
     @Transactional
     public EventoChamadaResponseDTO atualizarChamada(Integer eventoId, AtualizarChamadaEventoRequestDTO request) {
         Evento evento = buscarEvento(eventoId);
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(FUSO_NEGOCIO);
         if (hoje.isBefore(evento.getDataEvento())
                 || hoje.isAfter(evento.getDataEvento().plusDays(PRAZO_EDICAO_DIAS))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,

@@ -18,5 +18,4 @@ import java.io.Serializable;
 public class ParticipacaoEventoId implements Serializable {
     private Integer idEvento;
     private Integer idPessoa;
-    private Integer idTipoParticipacao;
 }

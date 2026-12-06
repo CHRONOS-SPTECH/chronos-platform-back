@@ -27,7 +27,7 @@ public class Evento {
         private String titulo;
         @Column(name = "google_form_id")
         private String googleFormId;
-        @Column(name = "google_form_url")
+        @Column(name = "google_form_url", columnDefinition = "TEXT")
         private String googleFormUrl;
         @Column(name = "descricao", columnDefinition = "TEXT")
         private String descricao;

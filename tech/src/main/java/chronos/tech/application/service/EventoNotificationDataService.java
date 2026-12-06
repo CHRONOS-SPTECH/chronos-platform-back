@@ -34,16 +34,18 @@ public class EventoNotificationDataService {
                 ? List.of()
                 : evento.getTurmas().stream().map(turma -> turma.getIdTurma()).toList();
 
-        List<EventoDestinatario> destinatarios = new ArrayList<>(
-                matriculaTurmaRepository.findDestinatariosAtivosEmTurmasIniciadas(turmaIds, hoje)
-        );
+        List<EventoDestinatario> destinatarios = new ArrayList<>(turmaIds.isEmpty()
+                ? List.of() : matriculaTurmaRepository.findDestinatariosAtivosEmTurmasIniciadas(turmaIds, hoje));
+        List<EventoDestinatario> destinatariosExternos = List.of();
         if (Boolean.TRUE.equals(evento.getIncluirPublicoExterno())) {
-            destinatarios.addAll(pessoaRepository.findPublicoExternoAtivoSemMatricula());
+            destinatariosExternos = pessoaRepository.findPublicoExternoAtivoSemMatricula();
         }
 
         return new EventoEmailData(
-                evento.getIdEvento(), evento.getTitulo(), evento.getDescricao(), evento.getLocalEvento(),
-                evento.getDataEvento(), evento.getHoraInicioEvento(), evento.getHoraFimEventos(), destinatarios
+                evento.getIdEvento(), evento.getTitulo(), evento.getDescricao(),
+                Boolean.TRUE.equals(evento.getIncluirPublicoExterno()), destinatariosExternos,
+                evento.getLocalEvento(), evento.getDataEvento(), evento.getHoraInicioEvento(),
+                evento.getHoraFimEventos(), destinatarios
         );
     }
 }

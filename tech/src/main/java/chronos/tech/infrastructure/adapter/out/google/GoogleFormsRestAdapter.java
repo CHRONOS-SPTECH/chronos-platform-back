@@ -2,6 +2,7 @@ package chronos.tech.infrastructure.adapter.out.google;
 
 import chronos.tech.application.port.out.GoogleFormsPort;
 import com.google.auth.oauth2.GoogleCredentials;
+import com.google.auth.oauth2.UserCredentials;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.ParameterizedTypeReference;
@@ -11,6 +12,7 @@ import org.springframework.web.client.RestClient;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -22,31 +24,54 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
 
     // Estes títulos são a "chave" para achar as respostas depois. Não renomeie sem pensar.
     private static final String Q_NOME = "Nome completo";
-    private static final String Q_EMAIL = "E-mail";
+    private static final String Q_EMAIL = "E-mail"; // compatibilidade com formulários antigos
     private static final String Q_TELEFONE = "Telefone com DDD";
     private static final String Q_ACEITE = "Quero receber por e-mail os próximos eventos";
 
     private static final ParameterizedTypeReference<Map<String, Object>> JSON = new ParameterizedTypeReference<>() {};
 
     private final GoogleCredentials credentials;
+    private final String authMode;
+    private final String oauthClientId;
+    private final String oauthClientSecret;
+    private final String oauthRefreshToken;
+    private volatile GoogleCredentials oauthCredentials;
     private final RestClient forms = RestClient.create("https://forms.googleapis.com/v1");
     private final RestClient drive = RestClient.create("https://www.googleapis.com/drive/v3");
 
-    public GoogleFormsRestAdapter(@Value("${chronos.google.credentials-path}") String caminhoChave) throws IOException {
-        try (var chave = new FileInputStream(caminhoChave)) {
-            this.credentials = GoogleCredentials.fromStream(chave).createScoped(List.of(
-                    "https://www.googleapis.com/auth/forms.body",
-                    "https://www.googleapis.com/auth/forms.responses.readonly",
-                    "https://www.googleapis.com/auth/drive.file"));
+    public GoogleFormsRestAdapter(
+            @Value("${chronos.google.auth-mode:service-account}") String authMode,
+            @Value("${chronos.google.credentials-path:/run/secrets/google-forms.json}") String caminhoChave,
+            @Value("${chronos.google.oauth.client-id:}") String oauthClientId,
+            @Value("${chronos.google.oauth.client-secret:}") String oauthClientSecret,
+            @Value("${chronos.google.oauth.refresh-token:}") String oauthRefreshToken
+    ) throws IOException {
+        this.authMode = authMode;
+        this.oauthClientId = oauthClientId;
+        this.oauthClientSecret = oauthClientSecret;
+        this.oauthRefreshToken = oauthRefreshToken;
+
+        if ("service-account".equalsIgnoreCase(authMode)) {
+            try (var chave = new FileInputStream(caminhoChave)) {
+                this.credentials = GoogleCredentials.fromStream(chave).createScoped(scopes());
+            }
+        } else if ("oauth-user".equalsIgnoreCase(authMode)) {
+            // OAuth de usuário é criado sob demanda para permitir o bootstrap local sem refresh token.
+            this.credentials = null;
+        } else {
+            throw new IllegalArgumentException("GOOGLE_AUTH_MODE deve ser service-account ou oauth-user");
         }
     }
 
     @Override
     public FormularioCriado criarFormularioInscricao(String tituloEvento, String descricaoEvento) {
-        // 1) cria o formulário vazio: nesta chamada a API só aceita o título
+        // 1) cria o formulário vazio. title aparece para quem responde; documentTitle nomeia o arquivo no Drive.
+        String tituloFormulario = "Inscrição: " + tituloEvento;
         Map<String, Object> form = forms.post().uri("/forms")
                 .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("info", Map.of("title", "Inscrição: " + tituloEvento)))
+                .body(Map.of("info", Map.of(
+                        "title", tituloFormulario,
+                        "documentTitle", tituloFormulario)))
                 .retrieve().body(JSON);
         String formId = (String) form.get("formId");
         String urlResposta = (String) form.get("responderUri");
@@ -55,9 +80,13 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         String descricao = descricaoEvento == null || descricaoEvento.isBlank()
                 ? "Preencha para se inscrever." : descricaoEvento;
         enviar(forms, "/forms/{id}:batchUpdate", formId, Map.of("requests", List.of(
+                Map.of("updateSettings", Map.of(
+                        "settings", Map.of("emailCollectionType", "RESPONDER_INPUT"),
+                        "updateMask", "emailCollectionType")),
                 descricaoDoFormulario(descricao),
-                textoCurto(0, Q_NOME), textoCurto(1, Q_EMAIL), textoCurto(2, Q_TELEFONE),
-                caixaDeMarcar(3, Q_ACEITE, "Sim"))));
+                textoCurto(0, Q_NOME), textoCurto(1, Q_TELEFONE,
+                        "Informe DDD + número (10 ou 11 dígitos), por exemplo: 11987654321."),
+                caixaDeMarcar(2, Q_ACEITE, "Sim"))));
 
         // 3) publica: formulários criados pela API nascem "despublicados"
         enviar(forms, "/forms/{id}:setPublishSettings", formId, Map.of(
@@ -103,7 +132,7 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
                         LocalDateTime.ofInstant(Instant.parse((String) r.get("lastSubmittedTime")),
                                 ZoneId.of("America/Sao_Paulo")),
                         valor(respostas, idPorTitulo.get(Q_NOME)),
-                        valor(respostas, idPorTitulo.get(Q_EMAIL)),
+                        emailRespondente(r, respostas, idPorTitulo.get(Q_EMAIL)),
                         valor(respostas, idPorTitulo.get(Q_TELEFONE)),
                         !valor(respostas, idPorTitulo.get(Q_ACEITE)).isEmpty()));
             }
@@ -116,11 +145,40 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
 
     private String bearer() {   // o "crachá" temporário que o Google dá ao robô
         try {
-            credentials.refreshIfExpired();
-            return "Bearer " + credentials.getAccessToken().getTokenValue();
+            GoogleCredentials activeCredentials = "oauth-user".equalsIgnoreCase(authMode)
+                    ? oauthCredentials() : credentials;
+            activeCredentials.refreshIfExpired();
+            return "Bearer " + activeCredentials.getAccessToken().getTokenValue();
         } catch (IOException e) {
             throw new IllegalStateException("Não foi possível obter o token do Google", e);
         }
+    }
+
+    private GoogleCredentials oauthCredentials() {
+        GoogleCredentials current = oauthCredentials;
+        if (current != null) return current;
+        synchronized (this) {
+            if (oauthCredentials == null) {
+                if (oauthClientId.isBlank() || oauthClientSecret.isBlank() || oauthRefreshToken.isBlank()) {
+                    throw new IllegalStateException("OAuth do Google incompleto: configure GOOGLE_OAUTH_CLIENT_ID, "
+                            + "GOOGLE_OAUTH_CLIENT_SECRET e GOOGLE_OAUTH_REFRESH_TOKEN");
+                }
+                oauthCredentials = UserCredentials.newBuilder()
+                        .setClientId(oauthClientId)
+                        .setClientSecret(oauthClientSecret)
+                        .setRefreshToken(oauthRefreshToken)
+                        .setTokenServerUri(URI.create("https://oauth2.googleapis.com/token"))
+                        .build();
+            }
+            return oauthCredentials;
+        }
+    }
+
+    private static List<String> scopes() {
+        return List.of(
+                "https://www.googleapis.com/auth/forms.body",
+                "https://www.googleapis.com/auth/forms.responses.readonly",
+                "https://www.googleapis.com/auth/drive.file");
     }
 
     private void enviar(RestClient cliente, String caminho, String id, Object corpo) {
@@ -138,13 +196,29 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         return lista == null || lista.isEmpty() ? "" : String.valueOf(lista.get(0).get("value")).trim();
     }
 
+    @SuppressWarnings("unchecked")
+    private static String emailRespondente(Map<String, Object> resposta, Map<String, Object> respostas,
+                                           String questionIdEmailAntiga) {
+        String emailColetado = Objects.toString(resposta.get("respondentEmail"), "").trim();
+        return emailColetado.isEmpty() ? valor(respostas, questionIdEmailAntiga) : emailColetado;
+    }
+
     private static Map<String, Object> descricaoDoFormulario(String descricao) {
         return Map.of("updateFormInfo", Map.of(
                 "info", Map.of("description", descricao), "updateMask", "description"));
     }
 
     private static Map<String, Object> textoCurto(int posicao, String titulo) {
-        return item(posicao, titulo, Map.of("required", true, "textQuestion", Map.of("paragraph", false)));
+        return textoCurto(posicao, titulo, null);
+    }
+
+    private static Map<String, Object> textoCurto(int posicao, String titulo, String descricao) {
+        Map<String, Object> item = new HashMap<>();
+        item.put("title", titulo);
+        if (descricao != null && !descricao.isBlank()) item.put("description", descricao);
+        item.put("questionItem", Map.of("question", Map.of(
+                "required", true, "textQuestion", Map.of("paragraph", false))));
+        return Map.of("createItem", Map.of("item", item, "location", Map.of("index", posicao)));
     }
 
     private static Map<String, Object> caixaDeMarcar(int posicao, String titulo, String opcao) {

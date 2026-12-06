@@ -27,7 +27,6 @@ public class ParticipacaoEvento {
     @JoinColumn(name = "id_pessoa")
     private Pessoa pessoa;
     @ManyToOne
-    @MapsId("idTipoParticipacao")
     @JoinColumn(name = "id_tipo_participacao")
     private TipoParticipacao idTipoParticipacao;
     @Column(nullable = true)

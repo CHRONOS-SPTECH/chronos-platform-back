@@ -53,6 +53,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/login", "/auth/refresh", "/actuator/health").permitAll()
+                        .requestMatchers("/oauth2/google/authorize", "/oauth2/google/callback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/register").hasRole("ADMINISTRADOR")
                         .requestMatchers("/h2-console/**").denyAll()
                         .anyRequest().authenticated())

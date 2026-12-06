@@ -9,6 +9,8 @@ public interface TipoParticipacaoRepository {
 
     Optional<TipoParticipacao> findById(Long id);
 
+    Optional<TipoParticipacao> findByDescricao(String descricao);
+
     TipoParticipacao save(TipoParticipacao tipoParticipacao);
 
     void deleteById(Long id);

@@ -1,0 +1,7 @@
+services:
+  backend:
+    environment:
+      GOOGLE_FORMS_ENABLED: "true"
+      GOOGLE_CREDENTIALS_PATH: /run/secrets/google-forms.json
+    volumes:
+      - "${GOOGLE_CREDENTIALS_HOST_PATH:?Defina GOOGLE_CREDENTIALS_HOST_PATH no .env}:/run/secrets/google-forms.json:ro"

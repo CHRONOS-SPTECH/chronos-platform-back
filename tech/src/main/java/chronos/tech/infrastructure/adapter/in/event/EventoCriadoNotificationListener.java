@@ -34,8 +34,13 @@ public class EventoCriadoNotificationListener {
                 ? formularioExternoService.garantirFormulario(dados.eventoId()).orElse(null)
                 : null;
 
+        // Alunos já recebem o evento pela turma; o formulário é só para o público externo.
         int ok = enfileirar(dados, dados.destinatarios(), null);
-        ok += enfileirar(dados, dados.destinatariosExternos(), linkInscricao);
+        if (linkInscricao != null) {
+            ok += enfileirar(dados, dados.destinatariosExternos(), linkInscricao);
+        } else if (dados.incluirPublicoExterno() && !dados.destinatariosExternos().isEmpty()) {
+            log.error("E-mails de inscrição externa do evento {} não enviados: formulário indisponível", dados.eventoId());
+        }
         log.info("Notificações do evento {}: {} enfileiradas", dados.eventoId(), ok);
     }
 

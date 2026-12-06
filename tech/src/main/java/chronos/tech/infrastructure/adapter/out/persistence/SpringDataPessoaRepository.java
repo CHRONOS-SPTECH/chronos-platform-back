@@ -41,6 +41,7 @@ public interface SpringDataPessoaRepository extends JpaRepository<Pessoa, Long> 
     List<Object[]> findDatasNascimentoEGenero();
 
     Optional<Pessoa> findByNome(String nome);
+    Optional<Pessoa> findByEmailIgnoreCase(String email);
 
     @Query(value = "SELECT p FROM pessoa p WHERE p.tipoVinculo.nome_vinculo = :nomeVinculo AND p.dataSaida IS NULL",
             countQuery = "SELECT COUNT(p.idPessoa) FROM pessoa p WHERE p.tipoVinculo.nome_vinculo = :nomeVinculo AND p.dataSaida IS NULL")
@@ -58,6 +59,7 @@ public interface SpringDataPessoaRepository extends JpaRepository<Pessoa, Long> 
             FROM pessoa p
             WHERE p.tipoVinculo.idTipoVinculo = 1
               AND p.dataSaida IS NULL
+              AND p.aceitaEmailAutomatico = true
               AND p.email IS NOT NULL
               AND TRIM(p.email) <> ''
               AND NOT EXISTS (

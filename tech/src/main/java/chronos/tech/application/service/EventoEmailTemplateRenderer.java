@@ -40,8 +40,8 @@ public class EventoEmailTemplateRenderer {
     private String blocoInscricao(String link) {
         if (link == null) return "";
         return "<p style=\"margin:26px 0 0;\"><a href=\"" + HtmlUtils.htmlEscape(link)
-                + "\" style=\"display:inline-block;background:#1E7A3C;color:#fff;padding:12px 22px;"
-                + "border-radius:8px;text-decoration:none;font-weight:bold;\">Quero me inscrever</a></p>";
+                + "\" style=\"display:inline-block;background:#1E7A3C;color:#fff;padding:13px 24px;"
+                + "border-radius:7px;text-decoration:none;font-weight:bold;\">Fazer minha inscrição</a></p>";
     }
     private String escape(String value) {
         return HtmlUtils.htmlEscape(valorOu(value, ""));

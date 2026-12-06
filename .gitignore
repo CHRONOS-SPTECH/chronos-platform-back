@@ -3,3 +3,9 @@
 .env
 .env.*
 !.env.example
+
+# Google Cloud service account credentials
+google-forms*.json
+google-credentials*.json
+*-service-account*.json
+secrets/

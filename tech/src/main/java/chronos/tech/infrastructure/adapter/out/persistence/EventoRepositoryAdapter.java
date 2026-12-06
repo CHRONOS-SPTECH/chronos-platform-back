@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDate;
 
 @Component
 @RequiredArgsConstructor
@@ -32,5 +33,17 @@ public class EventoRepositoryAdapter implements EventoRepository {
     @Override
     public void deleteById(Long id) {
         repository.deleteById(id);
+    }
+
+    @Override
+    public void salvarFormularioGoogle(Integer idEvento, String formId, String url) {
+        if (repository.salvarFormularioGoogle(idEvento, formId, url) != 1) {
+            throw new IllegalStateException("Evento não encontrado ao salvar o formulário Google: " + idEvento);
+        }
+    }
+
+    @Override
+    public List<Evento> findComFormularioAberto(LocalDate hoje) {
+        return repository.findComFormularioAberto(hoje);
     }
 }

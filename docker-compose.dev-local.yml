@@ -1,0 +1,8 @@
+services:
+  rabbitmq:
+    ports:
+      - "5672:5672"
+
+  redis:
+    ports:
+      - "6379:6379"

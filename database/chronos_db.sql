@@ -93,6 +93,8 @@ CREATE TABLE pessoa (
     data_ingresso DATE NULL,
     data_membro DATE NULL,
     data_saida DATE NULL,
+    aceita_email_automatico TINYINT(1) NOT NULL DEFAULT 0,
+    data_consentimento_email DATETIME NULL,
     CONSTRAINT fk_pessoa_vinculo FOREIGN KEY (id_tipo_vinculo)
         REFERENCES tipo_vinculo(id_tipo_vinculo)
 ) ENGINE=InnoDB;
@@ -236,6 +238,8 @@ CREATE TABLE evento (
     status_evento VARCHAR(50) NOT NULL DEFAULT 'Agendado',
     local_evento VARCHAR(150) NULL,
     incluir_publico_externo TINYINT(1) NOT NULL DEFAULT 0,
+    google_form_id VARCHAR(255) NULL,
+    google_form_url TEXT NULL,
     data_evento DATE NOT NULL,
     hora_inicio_evento TIME NOT NULL,
     hora_fim_evento TIME NOT NULL,
@@ -268,6 +272,20 @@ CREATE TABLE participacao_evento (
         REFERENCES pessoa(id_pessoa),
     CONSTRAINT fk_part_tipo FOREIGN KEY (id_tipo_participacao)
         REFERENCES tipo_participacao(id_tipo_participacao)
+) ENGINE=InnoDB;
+
+CREATE TABLE inscricao_externa (
+    id_inscricao INT AUTO_INCREMENT PRIMARY KEY,
+    id_evento INT NOT NULL,
+    id_pessoa INT NOT NULL,
+    google_response_id VARCHAR(255) NOT NULL,
+    data_resposta DATETIME NOT NULL,
+    CONSTRAINT uq_inscricao_externa_google_response UNIQUE (google_response_id),
+    CONSTRAINT uq_inscricao_externa_evento_pessoa UNIQUE (id_evento, id_pessoa),
+    CONSTRAINT fk_inscricao_externa_evento FOREIGN KEY (id_evento)
+        REFERENCES evento(id_evento) ON DELETE CASCADE,
+    CONSTRAINT fk_inscricao_externa_pessoa FOREIGN KEY (id_pessoa)
+        REFERENCES pessoa(id_pessoa)
 ) ENGINE=InnoDB;
 
 -- =============================================================================

@@ -85,6 +85,11 @@ public class PessoaRepositoryAdapter implements PessoaRepository {
     }
 
     @Override
+    public Optional<Pessoa> findByEmail(String email) {
+        return repository.findByEmailIgnoreCase(email);
+    }
+
+    @Override
     public List<EventoDestinatario> findPublicoExternoAtivoSemMatricula() {
         return repository.findPublicoExternoAtivoSemMatricula();
     }
