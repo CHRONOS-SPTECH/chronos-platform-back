@@ -20,6 +20,8 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.context.annotation.Import;
+import chronos.tech.TestCacheConfiguration;
 
 import java.sql.Date;
 import java.util.List;
@@ -32,6 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AulaController.class)
+@Import(TestCacheConfiguration.class)
 @AutoConfigureMockMvc(addFilters = false)
 class AulaControllerTest {
 
@@ -125,6 +128,18 @@ class AulaControllerTest {
                 .andExpect(status().isOk());
 
         verify(service).updateAula(eq(id), any());
+    }
+
+    @Test
+    void putAceitaHoraNoFormatoDoFrontHHmm() throws Exception {
+        when(service.updateAula(eq(2), any())).thenReturn(mock(AulaResponseDTO.class));
+        String payload = """
+                {"data_aula":"2026-06-01","hora_inicio":"08:30","hora_fim":"10:00",
+                 "id_turma":1,"id_tema":1,"id_instrutor":1}
+                """;
+        mockMvc.perform(put("/aulas/{id}", 2).contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isOk());
+        verify(service).updateAula(eq(2), any());
     }
 
     @Test

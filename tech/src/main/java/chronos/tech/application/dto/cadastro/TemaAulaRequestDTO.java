@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record TemaAulaRequestDTO(
         @NotBlank @Size(max = 150) String titulo_tema,
-        @NotNull @Min(1) Integer ordem_prevista,
-        @NotNull Long id_materia
+        @Min(1) Integer ordem_prevista,
+        Long id_materia
 ) {
 }

@@ -20,6 +20,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.context.annotation.Import;
+import chronos.tech.TestCacheConfiguration;
 
 import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TurmaController.class)
+@Import(TestCacheConfiguration.class)
 @AutoConfigureMockMvc(addFilters = false)
 class TurmaControllerTest {
 

@@ -24,19 +24,19 @@ public interface SpringDataMatriculaTurmaRepository extends JpaRepository<Matric
 
     @Query(value = """
             SELECT DISTINCT p FROM pessoa p
-            WHERE p.tipoVinculo.nome_vinculo IN :vinculos
+            WHERE p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
               AND p.dataSaida IS NULL
             """,
             countQuery = """
             SELECT COUNT(p.idPessoa) FROM pessoa p
-            WHERE p.tipoVinculo.nome_vinculo IN :vinculos
+            WHERE p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
               AND p.dataSaida IS NULL
             """)
-    Page<Pessoa> findAlunos(@Param("vinculos") List<String> vinculos, Pageable pageable);
+    Page<Pessoa> findAlunos(Pageable pageable);
 
     @Query(value = """
             SELECT p FROM pessoa p
-            WHERE p.tipoVinculo.nome_vinculo IN :vinculos
+            WHERE p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
               AND p.dataSaida IS NULL
               AND NOT EXISTS (
                   SELECT m.id FROM matricula_turma m
@@ -45,7 +45,7 @@ public interface SpringDataMatriculaTurmaRepository extends JpaRepository<Matric
             """,
             countQuery = """
             SELECT COUNT(p.idPessoa) FROM pessoa p
-            WHERE p.tipoVinculo.nome_vinculo IN :vinculos
+            WHERE p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
               AND p.dataSaida IS NULL
               AND NOT EXISTS (
                   SELECT m.id FROM matricula_turma m
@@ -54,7 +54,6 @@ public interface SpringDataMatriculaTurmaRepository extends JpaRepository<Matric
             """)
     Page<Pessoa> findAlunosDisponiveis(
             @Param("turmaId") Integer turmaId,
-            @Param("vinculos") List<String> vinculos,
             Pageable pageable);
 
     @Query("""
@@ -82,7 +81,7 @@ public interface SpringDataMatriculaTurmaRepository extends JpaRepository<Matric
             JOIN m.turma t
             WHERE t.statusTurma = :status
               AND p.dataSaida IS NULL
-              AND LOWER(p.tipoVinculo.nome_vinculo) IN ('provacionista', 'membro', 'membro força viva')
+              AND p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
             """)
     List<MatriculaTurma> findActiveEnrollments(@Param("status") StatusTurma status);
 
@@ -91,7 +90,7 @@ public interface SpringDataMatriculaTurmaRepository extends JpaRepository<Matric
             JOIN m.pessoa p JOIN m.turma t
             WHERE t.statusTurma = :status
               AND p.dataSaida IS NULL
-              AND LOWER(p.tipoVinculo.nome_vinculo) IN ('provacionista', 'membro', 'membro força viva')
+              AND p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
             """)
     long countActiveEnrollments(@Param("status") StatusTurma status);
 }

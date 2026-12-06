@@ -64,6 +64,9 @@ public class TurmaService implements TurmaUseCase {
 
     @Override
     public TurmaResponseDTO saveTurma(TurmaRequestDTO turma) {
+        if (repository.existsByNomeTurmaIgnoreCase(turma.nome_turma().trim())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma turma com esse nome");
+        }
         validarDatas(turma.data_inicio(), turma.data_encerramento());
         if (turma.status_turma() == StatusTurma.CONCLUIDA || turma.status_turma() == StatusTurma.INATIVA) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Turma deve ser encerrada ou inativada pelo fluxo correspondente");
@@ -81,6 +84,10 @@ public class TurmaService implements TurmaUseCase {
     public TurmaResponseDTO updateTurma(Long id, TurmaRequestDTO turmaAtualizado) {
         Turma turmaExistente = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Turma não encontrada: " + id));
+        if (turmaAtualizado.nome_turma() != null && repository.existsByNomeTurmaIgnoreCaseAndIdTurmaNot(
+                turmaAtualizado.nome_turma().trim(), turmaExistente.getIdTurma())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma turma com esse nome");
+        }
 
         validarDatas(
                 turmaAtualizado.data_inicio() == null ? turmaExistente.getDataInicio() : turmaAtualizado.data_inicio(),

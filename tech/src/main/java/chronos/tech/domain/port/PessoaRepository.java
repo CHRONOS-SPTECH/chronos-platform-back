@@ -15,16 +15,19 @@ public interface PessoaRepository {
     Optional<Pessoa> findById(Long id);
 
     Page<Pessoa> findByTipoVinculo(String nomeVinculo, Pageable pageable);
+    Page<Pessoa> findByTipoVinculoId(Integer idTipoVinculo, Pageable pageable);
 
     List<Pessoa> findInstrutoresAtivos();
 
     Long countTotal();
 
     Long countByTipoVinculo(String nome);
+    Long countByTipoVinculoId(Integer id);
 
     Optional<Pessoa> findByEmail(String email);
 
     Long countMembrosAtivos();
+    Long countMembros();
 
     List<Object[]> countByGenero();
 

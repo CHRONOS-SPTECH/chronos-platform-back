@@ -25,7 +25,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         if (request.getServletPath().startsWith("/auth/login")
-                || request.getServletPath().startsWith("/auth/register")
                 || request.getServletPath().startsWith("/auth/refresh")) {
             filterChain.doFilter(request, response);
             return;

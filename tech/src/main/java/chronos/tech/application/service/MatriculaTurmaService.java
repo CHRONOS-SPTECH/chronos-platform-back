@@ -60,9 +60,8 @@ public class MatriculaTurmaService implements MatriculaTurmaUseCase {
         if (pessoa.getDataSaida() != null) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Pessoa inativa não pode ser matriculada");
         }
-        if (pessoa.getTipoVinculo() == null || !java.util.Set.of(
-                "Provacionista", "Membro", "Membro Força Viva"
-        ).contains(pessoa.getTipoVinculo().getNome_vinculo())) {
+        if (pessoa.getTipoVinculo() == null || !java.util.Set.of(2, 3, 4)
+                .contains(pessoa.getTipoVinculo().getIdTipoVinculo())) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Somente Provacionista, Membro ou Membro Força Viva pode ser matriculado em turma");
         }

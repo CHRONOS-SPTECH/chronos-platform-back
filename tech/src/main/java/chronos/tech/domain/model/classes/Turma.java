@@ -23,7 +23,7 @@ public class Turma {
     @Column(name = "id_turma")
     private Integer idTurma;
 
-    @Column(name = "nome_turma")
+    @Column(name = "nome_turma", nullable = false, unique = true)
     private String nomeTurma;
 
     @Column(name = "data_inicio")

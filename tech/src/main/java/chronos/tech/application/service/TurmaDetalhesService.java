@@ -31,7 +31,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TurmaDetalhesService {
     private static final ZoneId APP_ZONE = ZoneId.of("America/Sao_Paulo");
-    private static final Set<String> VINCULOS_ALUNO = Set.of("Provacionista", "Membro", "Membro Força Viva");
 
     private final TurmaRepository turmaRepository;
     private final AulaRepository aulaRepository;
@@ -102,7 +101,7 @@ public class TurmaDetalhesService {
 
     private boolean alunoElegivelAtivo(Pessoa pessoa) {
         return pessoa != null && pessoa.getDataSaida() == null && pessoa.getTipoVinculo() != null
-                && VINCULOS_ALUNO.contains(pessoa.getTipoVinculo().getNome_vinculo());
+                && Set.of(2, 3, 4).contains(pessoa.getTipoVinculo().getIdTipoVinculo());
     }
 
     private boolean aulaPlanejada(Aula aula) {

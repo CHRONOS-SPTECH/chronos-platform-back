@@ -48,6 +48,26 @@ docker compose logs -f backend
 
 No Windows, copie o exemplo para `.env` e rode `docker compose up -d --build`; o script `deploy.sh` foi escrito para Bash/Linux. Para parar sem apagar dados: `docker compose down`. Não use `down -v`; volumes `mysql_data` e `redis_data` são persistentes. O SQL de inicialização não atualiza um volume preexistente. Para atualizações, aplique migrações compatíveis de forma controlada; Hibernate está configurado com `validate`.
 
+## Migração UTF-8 e dados existentes
+
+Para uma instalação existente, faça backup consistente e aplique uma vez `database/migrations/2026-12-06-utf8-vinculos-turmas.sql` em janela de manutenção. A migração converte as colunas textuais para `utf8mb4`, desfaz uma camada de mojibake somente em valores com marcadores `Ã`/`Â`, tira matrículas e datas de membro de pessoas de Público Externo e preserva turmas duplicadas renomeando todas exceto a menor ID antes de criar o índice único. Confira o backup e compare as contagens antes/depois. Não reexecute: a criação do índice é deliberadamente uma operação de migração única.
+
+O banco de uma instalação nova recebe charset/collation explícitos no SQL e no servidor MySQL; a aplicação também fixa UTF-8 na resposta HTTP e no Connector/J. O SQL inicial não apaga mais o schema antes de criar a estrutura.
+
+## Produção: TLS e documentação
+
+Swagger e `/v3/api-docs` ficam desativados por padrão (`SWAGGER_ENABLED=false`) e as rotas de documentação exigem autenticação se forem habilitadas. Mantenha a variável falsa em produção. O cadastro `POST /auth/register` exige JWT com perfil Administrador; para bootstrap, use o administrador já criado pela carga inicial ou provisionamento operacional SQL controlado com hash BCrypt gerado pelo backend, sem expor senha em script/repositório.
+
+Este repositório não contém CloudFormation, configuração do Load Balancer, Nginx nem acesso à conta AWS, então não é possível instalar certificado ou editar listeners aqui. Na implantação, associe certificado válido ao listener HTTPS/443 do Load Balancer, redirecione HTTP/80 para HTTPS/443 e restrinja o Security Group do backend para aceitar 8080 somente do Security Group do Load Balancer. Defina `BACKEND_BIND_ADDRESS` para o IP privado da instância no ambiente AWS; o padrão local agora é loopback.
+
+## Contratos atualizados para o front
+
+- `PUT /aulas/{id}` está disponível; `data_aula` usa `yyyy-MM-dd`, `hora_inicio` e `hora_fim` aceitam `HH:mm` ou `HH:mm:ss`. Horário inválido retorna 400 e sobreposição de instrutor/turma retorna 409.
+- `POST /turmas` e `PUT /turmas/{id}` aceitam os rótulos `Não Iniciada`, `Em Andamento`, `Concluída`, `Inativa` e os identificadores canônicos `NAO_INICIADA`, `EM_ANDAMENTO`, `CONCLUIDA`, `INATIVA`. Respostas usam os rótulos legíveis. Nome repetido retorna 409.
+- `POST /temas-aula` aceita `titulo_tema` obrigatório e `id_materia`/`ordem_prevista` opcionais. Sem matéria, usa a primeira matéria cadastrada; sem ordem, usa a próxima ordem daquela matéria. Para controle explícito, envie os três campos. Exemplo: `{"titulo_tema":"Ética e cidadania","id_materia":1,"ordem_prevista":21}`. Título em branco retorna 400; duplicidade retorna 409. Cadastre matérias em `POST /materias` com `{"nome":"Filosofia para Viver","id_nivel":1}`.
+- Erros seguem `{"status":409,"message":"...","path":"...","timestamp":"..."}` com status 400 (validação), 401 (credenciais inválidas/autenticação ausente), 403 (sem permissão), 404 (rota/recurso ausente) ou 409 (conflito/duplicidade).
+- Os filtros/listas de vínculos agora usam IDs do seed: 1 Público Externo, 2 Provacionista, 3 Membro, 4 Membro Força Viva. `/pessoas/instrutores` inclui todos os membros Força Viva ativos; Público Externo não é elegível para matrícula.
+
 ## Implantação na EC2 Ubuntu 24.04
 
 1. Configure o Security Group da instância privada para aceitar TCP/8080 apenas do Security Group do Load Balancer. Não abra 3306, 6379, 5672 ou 15672. A porta de API publicada no host deve ser alcançável no IP privado `10.20.2.10`; o Nginx encaminha `/api/` conforme a configuração existente e deve remover o prefixo `/api`, como indicado no README.

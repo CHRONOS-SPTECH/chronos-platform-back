@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import chronos.tech.TestCacheConfiguration;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -35,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(MatriculaTurmaController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@Import(MatriculaTurmaControllerTest.MockConfig.class)
+@Import({TestCacheConfiguration.class, MatriculaTurmaControllerTest.MockConfig.class})
 class MatriculaTurmaControllerTest {
 
     @Autowired

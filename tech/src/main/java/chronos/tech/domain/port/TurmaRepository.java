@@ -18,4 +18,6 @@ public interface TurmaRepository {
 
     Long countByStatus(StatusTurma status);
     Optional<Turma> findByNomeTurma(String nomeTurma);
+    boolean existsByNomeTurmaIgnoreCase(String nomeTurma);
+    boolean existsByNomeTurmaIgnoreCaseAndIdTurmaNot(String nomeTurma, Integer idTurma);
 }

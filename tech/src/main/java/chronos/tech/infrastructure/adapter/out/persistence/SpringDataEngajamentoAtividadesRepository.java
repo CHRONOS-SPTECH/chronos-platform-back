@@ -31,16 +31,16 @@ public interface SpringDataEngajamentoAtividadesRepository extends Repository<Pa
             """)
     List<Object[]> findResumoEventosRealizadosAte(@Param("data") LocalDate data);
 
-    // [0] id_pessoa, [1] nome_vinculo, [2] data do primeiro evento com presença
+    // [0] id_pessoa, [1] id_tipo_vinculo, [2] data do primeiro evento com presença
     @Query("""
-            SELECT p.id.idPessoa, tv.nome_vinculo, MIN(e.dataEvento)
+            SELECT p.id.idPessoa, tv.idTipoVinculo, MIN(e.dataEvento)
             FROM participacao_evento p
             JOIN p.evento e
             JOIN p.pessoa pe
             JOIN pe.tipoVinculo tv
             WHERE p.compareceu = true
               AND e.dataEvento <= :data
-            GROUP BY p.id.idPessoa, tv.nome_vinculo
+            GROUP BY p.id.idPessoa, tv.idTipoVinculo
             """)
     List<Object[]> findParticipantesPresentesAte(@Param("data") LocalDate data);
 

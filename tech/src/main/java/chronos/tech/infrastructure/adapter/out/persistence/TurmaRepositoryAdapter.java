@@ -50,4 +50,12 @@ public class TurmaRepositoryAdapter implements TurmaRepository {
     public Optional<Turma> findByNomeTurma(String nomeTurma) {
         return repository.findByNomeTurma(nomeTurma);
     }
+
+    @Override
+    public boolean existsByNomeTurmaIgnoreCase(String nomeTurma) { return repository.existsByNomeTurmaIgnoreCase(nomeTurma); }
+
+    @Override
+    public boolean existsByNomeTurmaIgnoreCaseAndIdTurmaNot(String nomeTurma, Integer idTurma) {
+        return repository.existsByNomeTurmaIgnoreCaseAndIdTurmaNot(nomeTurma, idTurma);
+    }
 }

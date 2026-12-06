@@ -39,7 +39,7 @@ public interface EngajamentoAtividadesRepository {
 
     record PessoaParticipanteResumo(
             Integer idPessoa,
-            String vinculo,
+            Integer idTipoVinculo,
             LocalDate primeiraParticipacao
     ) {}
 }

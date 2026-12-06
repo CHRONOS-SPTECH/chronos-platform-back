@@ -36,7 +36,7 @@ public class DashboardEngajamentoService implements DashboardEngajamentoUseCase 
     /** Percentual mínimo de presença esperado para um evento. Abaixo disso o evento fica "abaixo da meta". */
     static final long META_PRESENCA = 70L;
 
-    static final String VINCULO_PUBLICO_EXTERNO = "Público Externo";
+    static final int VINCULO_PUBLICO_EXTERNO_ID = 1;
 
     private final EngajamentoAtividadesRepository repository;
 
@@ -88,7 +88,7 @@ public class DashboardEngajamentoService implements DashboardEngajamentoUseCase 
             boolean converteu = matricula != null
                     && participante.primeiraParticipacao() != null
                     && !matricula.isBefore(participante.primeiraParticipacao());
-            boolean externo = VINCULO_PUBLICO_EXTERNO.equalsIgnoreCase(participante.vinculo());
+            boolean externo = participante.idTipoVinculo() == VINCULO_PUBLICO_EXTERNO_ID;
 
             if (externo || converteu) alcance++;
             if (converteu) convertidos++;
