@@ -30,6 +30,7 @@ public class JwtService {
                 .subject(username)
                 .issuedAt(now)
                 .expiration(expiration)
+                .claim("type", "access")
                 .signWith(secretKey)
                 .compact();
     }
@@ -90,6 +91,16 @@ public class JwtService {
     public boolean isRefreshToken(String token) {
         try {
             return "refresh".equals(parseClaims(token).get("type", String.class));
+        } catch (JwtException e) {
+            return false;
+        }
+    }
+
+    public boolean isAccessToken(String token) {
+        try {
+            String type = parseClaims(token).get("type", String.class);
+            // Tokens sem tipo foram emitidos pela versão anterior como access tokens.
+            return type == null || "access".equals(type);
         } catch (JwtException e) {
             return false;
         }
