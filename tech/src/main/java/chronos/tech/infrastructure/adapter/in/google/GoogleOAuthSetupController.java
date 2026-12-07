@@ -45,7 +45,7 @@ public class GoogleOAuthSetupController {
     private final String clientId;
     private final String clientSecret;
     private final String redirectUri;
-    private final RestClient tokenClient = RestClient.create(TOKEN_ENDPOINT);
+    private final RestClient tokenClient;
     private final ConcurrentHashMap<String, Instant> pendingStates = new ConcurrentHashMap<>();
 
     public GoogleOAuthSetupController(
@@ -53,9 +53,14 @@ public class GoogleOAuthSetupController {
             @Value("${chronos.google.oauth.client-secret:}") String clientSecret,
             @Value("${chronos.google.oauth.redirect-uri:http://localhost:8080/oauth2/google/callback}") String redirectUri
     ) {
+        this(clientId, clientSecret, redirectUri, RestClient.create(TOKEN_ENDPOINT));
+    }
+
+    GoogleOAuthSetupController(String clientId, String clientSecret, String redirectUri, RestClient tokenClient) {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
+        this.tokenClient = tokenClient;
     }
 
     @GetMapping("/oauth2/google/authorize")

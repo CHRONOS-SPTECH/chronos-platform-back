@@ -4,6 +4,7 @@ import chronos.tech.application.dto.chamada.ChamadaAulaRequestDTO;
 import chronos.tech.application.dto.chamada.ListaChamadaAulaRequestDTO;
 import chronos.tech.application.dto.chamada.ChamadaAulaResponseDTO;
 import chronos.tech.application.port.in.ChamadaAulaUseCase;
+import chronos.tech.infrastructure.security.CustomUserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -14,8 +15,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -141,6 +145,7 @@ public class ChamadaAulaController {
     @PostMapping("/em-lote")
     public ResponseEntity<List<ChamadaAulaResponseDTO>> createEmLote(
             @RequestBody @Validated ListaChamadaAulaRequestDTO dto) {
+        validarAcessoDoInstrutor(dto.id_aula().longValue());
         return ResponseEntity.status(HttpStatus.CREATED).body(service.saveListaChamada(dto));
     }
 
@@ -161,6 +166,27 @@ public class ChamadaAulaController {
     @GetMapping("/aula/{id_aula}")
     public ResponseEntity<List<ChamadaAulaResponseDTO>> byAula(
             @PathVariable @Validated Long id_aula) {
+        validarAcessoDoInstrutor(id_aula);
         return ResponseEntity.ok(service.getChamadasByAula(id_aula));
+    }
+
+    private void validarAcessoDoInstrutor(Long idAula) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sem permissão para esta chamada");
+        }
+        boolean adminOuSecretaria = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRADOR")
+                        || authority.getAuthority().equals("ROLE_SECRETÁRIO"));
+        if (adminOuSecretaria) {
+            return;
+        }
+        if (!authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_INSTRUTOR"))
+                || !(authentication.getPrincipal() instanceof CustomUserPrincipal principal)
+                || principal.usuario().getPessoa() == null
+                || !service.isAulaAssignedToInstrutor(idAula, principal.usuario().getPessoa().getIdPessoa())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sem permissão para esta chamada");
+        }
     }
 }

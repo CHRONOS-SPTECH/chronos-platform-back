@@ -7,6 +7,8 @@ import chronos.tech.application.dto.chamada.ChamadaAulaResponseDTO;
 import chronos.tech.application.mapper.ChamadaAulaMapper;
 import chronos.tech.application.service.ChamadaAulaService;
 import chronos.tech.domain.model.classes.ChamadaAula;
+import chronos.tech.domain.model.classes.Aula;
+import chronos.tech.domain.model.classes.Pessoa;
 import chronos.tech.domain.port.AulaRepository;
 import chronos.tech.domain.port.ChamadaAulaRepository;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -34,6 +37,19 @@ public class ChamadaAulaServiceTest{
 
     @InjectMocks
     private ChamadaAulaService service;
+
+    @Test
+    void verificaSeAulaPertenceAoInstrutor() {
+        Aula aula = new Aula();
+        Pessoa instrutor = new Pessoa();
+        instrutor.setIdPessoa(7);
+        aula.setInstrutor(instrutor);
+        when(aulaRepository.findById(12)).thenReturn(Optional.of(aula));
+
+        assertTrue(service.isAulaAssignedToInstrutor(12L, 7));
+        assertFalse(service.isAulaAssignedToInstrutor(12L, 8));
+        assertFalse(service.isAulaAssignedToInstrutor(12L, null));
+    }
 
     @Test
     void deveSalvarChamada() {

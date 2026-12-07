@@ -61,4 +61,15 @@ public class ChamadaAulaService implements ChamadaAulaUseCase {
                 .map(mapper::toResponse)
                 .toList();
     }
+
+    @Override
+    public boolean isAulaAssignedToInstrutor(Long idAula, Integer idPessoa) {
+        if (idAula == null || idAula < 1 || idAula > Integer.MAX_VALUE || idPessoa == null) {
+            return false;
+        }
+        return aulaRepository.findById(idAula.intValue())
+                .map(Aula::getInstrutor)
+                .map(instrutor -> idPessoa.equals(instrutor.getIdPessoa()))
+                .orElse(false);
+    }
 }

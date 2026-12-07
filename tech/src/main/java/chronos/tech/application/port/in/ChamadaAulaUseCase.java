@@ -16,4 +16,6 @@ public interface ChamadaAulaUseCase {
     List<ChamadaAulaResponseDTO> saveListaChamada(ListaChamadaAulaRequestDTO dto);
 
     List<ChamadaAulaResponseDTO> getChamadasByAula(Long id_aula);
+
+    boolean isAulaAssignedToInstrutor(Long idAula, Integer idPessoa);
 }

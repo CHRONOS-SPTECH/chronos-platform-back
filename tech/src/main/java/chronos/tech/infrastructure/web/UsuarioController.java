@@ -41,7 +41,7 @@ public class UsuarioController {
             description = "Dados inválidos",
             content = @Content
     )
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PostMapping
     public ResponseEntity<UsuarioResponseDTO> cadastrar(
             @RequestBody @Validated UsuarioRequestDTO usuario){
@@ -97,7 +97,7 @@ public class UsuarioController {
             description = "Usuário não encontrado",
             content = @Content
     )
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PutMapping("/{id}")
     public ResponseEntity<UsuarioResponseDTO> atualizar(
             @PathVariable @Validated Long id,
@@ -119,7 +119,7 @@ public class UsuarioController {
             description = "Usuário não encontrado",
             content = @Content
     )
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(
             @PathVariable @Validated Long id) {

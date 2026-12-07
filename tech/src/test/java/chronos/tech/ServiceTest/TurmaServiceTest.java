@@ -6,6 +6,8 @@ import chronos.tech.application.dto.turma.TurmaDeletadaResponseDTO;
 import chronos.tech.application.dto.turma.TurmaResponseDTO;
 import chronos.tech.application.mapper.TurmaMapper;
 import chronos.tech.application.service.TurmaService;
+import chronos.tech.application.service.FormacaoTurmaService;
+import chronos.tech.application.service.TurmaDetalhesService;
 import chronos.tech.domain.model.classes.ChamadaAula;
 import chronos.tech.domain.model.classes.MatriculaTurma;
 import chronos.tech.domain.model.classes.Pessoa;
@@ -45,6 +47,9 @@ class TurmaServiceTest {
 
     @Mock
     private ChamadaAulaRepository chamadaAulaRepository;
+
+    @Mock private FormacaoTurmaService formacaoTurmaService;
+    @Mock private TurmaDetalhesService turmaDetalhesService;
 
     @InjectMocks
     private TurmaService service;
@@ -247,5 +252,92 @@ class TurmaServiceTest {
         Page<AlunoComPresencaResponseDTO> resultado = service.getAlunosDaTurmaComPresenca(turmaId, pageable);
         assertTrue(resultado.isEmpty());
         verify(chamadaAulaRepository).findByPessoaIdPessoaInAndAulaTurmaIdTurma(List.of(), turmaId);
+    }
+
+    @Test
+    void iniciaEEncerraTurmaPeloFluxoComPendenciasDeFormacao() {
+        Turma turma = new Turma(); turma.setIdTurma(10); turma.setNomeTurma("Turma ciclo");
+        turma.setStatusTurma(StatusTurma.NAO_INICIADA); turma.setDataInicio(LocalDate.now().minusDays(1));
+        when(repository.findById(10L)).thenReturn(Optional.of(turma));
+        when(repository.save(turma)).thenReturn(turma);
+
+        assertEquals(StatusTurma.EM_ANDAMENTO, service.iniciarTurma(10L).status_turma());
+        assertEquals(StatusTurma.CONCLUIDA, service.encerrarTurma(10L).status_turma());
+        assertEquals(LocalDate.now(), turma.getDataEncerramento());
+        verify(formacaoTurmaService).criarPendencias(turma);
+    }
+
+    @Test
+    void bloqueiaTransicoesInvalidasDeTurma() {
+        Turma turma = new Turma(); turma.setIdTurma(11); turma.setStatusTurma(StatusTurma.CONCLUIDA);
+        when(repository.findById(11L)).thenReturn(Optional.of(turma));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.deleteTurma(11L));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.iniciarTurma(11L));
+        turma.setStatusTurma(StatusTurma.NAO_INICIADA);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.encerrarTurma(11L));
+        turma.setStatusTurma(StatusTurma.CONCLUIDA);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.getAlunosDisponiveis(11L, PageRequest.of(0, 10)));
+    }
+
+    @Test
+    void listaAlunosDisponiveisParaMatricula() {
+        Turma turma = new Turma(); turma.setIdTurma(12); turma.setStatusTurma(StatusTurma.EM_ANDAMENTO);
+        Pessoa pessoa = new Pessoa(); pessoa.setIdPessoa(7); pessoa.setNome("Lia"); pessoa.setEmail("lia@teste.com");
+        pessoa.setTelefone("11999999999");
+        var vinculo = new chronos.tech.domain.model.classes.TipoVinculo(); vinculo.setNome_vinculo("Membro");
+        pessoa.setTipoVinculo(vinculo);
+        when(repository.findById(12L)).thenReturn(Optional.of(turma));
+        when(matriculaTurmaRepository.findAlunosDisponiveis(eq(12), any())).thenReturn(new PageImpl<>(List.of(pessoa)));
+
+        var result = service.getAlunosDisponiveis(12L, PageRequest.of(0, 20));
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals("Lia", result.getContent().get(0).nome());
+        assertEquals("Membro", result.getContent().get(0).tipo_vinculo());
+    }
+
+    @Test
+    void impedeCriacaoDuplicadaDatasInvertidasEStatusFinalDireto() {
+        var duplicate = new TurmaRequestDTO(" Turma A ", LocalDate.now(), null, StatusTurma.NAO_INICIADA);
+        when(repository.existsByNomeTurmaIgnoreCase("Turma A")).thenReturn(true);
+        assertEquals(409, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.saveTurma(duplicate)).getStatusCode().value());
+
+        when(repository.existsByNomeTurmaIgnoreCase("Turma A")).thenReturn(false);
+        var invalidDates = new TurmaRequestDTO("Turma A", LocalDate.of(2026, 6, 10),
+                LocalDate.of(2026, 6, 9), StatusTurma.NAO_INICIADA);
+        assertEquals(400, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.saveTurma(invalidDates)).getStatusCode().value());
+        var closed = new TurmaRequestDTO("Turma A", null, null, StatusTurma.CONCLUIDA);
+        assertEquals(400, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.saveTurma(closed)).getStatusCode().value());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void impedeMudancaDeNomeDuplicadoOuStatusForaDoFluxoEListaAlunosAtivosInativos() {
+        Turma turma = new Turma(); turma.setIdTurma(14); turma.setNomeTurma("Original");
+        turma.setStatusTurma(StatusTurma.EM_ANDAMENTO);
+        when(repository.findById(14L)).thenReturn(Optional.of(turma));
+        when(repository.existsByNomeTurmaIgnoreCaseAndIdTurmaNot("Duplicada", 14)).thenReturn(true);
+        var duplicate = new TurmaRequestDTO("Duplicada", null, null, null);
+        assertEquals(409, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.updateTurma(14L, duplicate)).getStatusCode().value());
+        var statusChange = new TurmaRequestDTO(null, null, null, StatusTurma.CONCLUIDA);
+        assertEquals(400, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.updateTurma(14L, statusChange)).getStatusCode().value());
+
+        Pessoa active = new Pessoa(); active.setIdPessoa(5); active.setNome("Ana"); active.setEmail("ana@teste.com");
+        Pessoa inactive = new Pessoa(); inactive.setIdPessoa(6); inactive.setNome("Bia");
+        inactive.setEmail("bia@teste.com"); inactive.setDataSaida(LocalDate.now());
+        MatriculaTurma m1 = new MatriculaTurma(); m1.setPessoa(active);
+        MatriculaTurma m2 = new MatriculaTurma(); m2.setPessoa(inactive);
+        var pageable = PageRequest.of(0, 10);
+        when(matriculaTurmaRepository.findByTurmaIdTurma(14, pageable))
+                .thenReturn(new PageImpl<>(List.of(m1, m2), pageable, 2));
+        var roster = service.getAlunosByTurma(14L, pageable);
+        assertEquals(2, roster.total_alunos());
+        assertEquals("Ativo", roster.alunos().get(0).status_pessoa());
+        assertEquals("Inativo", roster.alunos().get(1).status_pessoa());
     }
 }

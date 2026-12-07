@@ -26,13 +26,17 @@ public interface SpringDataMatriculaTurmaRepository extends JpaRepository<Matric
             SELECT DISTINCT p FROM pessoa p
             WHERE p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
               AND p.dataSaida IS NULL
+              AND (:busca = '' OR LOWER(p.nome) LIKE LOWER(CONCAT('%', :busca, '%'))
+                   OR LOWER(COALESCE(p.email, '')) LIKE LOWER(CONCAT('%', :busca, '%')))
             """,
             countQuery = """
             SELECT COUNT(p.idPessoa) FROM pessoa p
             WHERE p.tipoVinculo.idTipoVinculo IN (2, 3, 4)
               AND p.dataSaida IS NULL
+              AND (:busca = '' OR LOWER(p.nome) LIKE LOWER(CONCAT('%', :busca, '%'))
+                   OR LOWER(COALESCE(p.email, '')) LIKE LOWER(CONCAT('%', :busca, '%')))
             """)
-    Page<Pessoa> findAlunos(Pageable pageable);
+    Page<Pessoa> findAlunos(@Param("busca") String busca, Pageable pageable);
 
     @Query(value = """
             SELECT p FROM pessoa p

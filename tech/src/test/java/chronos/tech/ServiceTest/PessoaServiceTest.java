@@ -128,6 +128,32 @@ class PessoaServiceTest {
     }
 
     @Test
+    void deveBuscarAlunosComTermoNormalizadoPreservandoPaginacaoEOrdenacao() {
+        Pageable pageable = PageRequest.of(1, 5, org.springframework.data.domain.Sort.by("nome").descending());
+        when(matriculaTurmaRepository.findAlunos(eq("ana"), any(Pageable.class)))
+                .thenReturn(Page.empty());
+
+        Page<?> resultado = service.getAllAlunos("  ana  ", pageable);
+
+        assertNotNull(resultado);
+        var captor = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        verify(matriculaTurmaRepository).findAlunos(eq("ana"), captor.capture());
+        assertEquals(1, captor.getValue().getPageNumber());
+        assertEquals(5, captor.getValue().getPageSize());
+        assertEquals("DESC", captor.getValue().getSort().getOrderFor("nome").getDirection().name());
+    }
+
+    @Test
+    void buscaAusenteOuComEspacosDeveManterListagemSemFiltro() {
+        when(matriculaTurmaRepository.findAlunos(eq(""), any(Pageable.class))).thenReturn(Page.empty());
+
+        assertNotNull(service.getAllAlunos("   ", PageRequest.of(0, 20)));
+        assertNotNull(service.getAllAlunos(null, PageRequest.of(0, 20)));
+
+        verify(matriculaTurmaRepository, times(2)).findAlunos(eq(""), any(Pageable.class));
+    }
+
+    @Test
     void deveAtualizarPessoa() {
         PessoaRequestDTO dto = criarPessoaDTO();
         Pessoa existente = new Pessoa();

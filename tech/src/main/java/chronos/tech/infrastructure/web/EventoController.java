@@ -6,9 +6,9 @@ import chronos.tech.application.dto.evento.EventoChamadaResponseDTO;
 import chronos.tech.application.dto.evento.AtualizarChamadaEventoRequestDTO;
 import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaRequestDTO;
 import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaResponseDTO;
-import chronos.tech.application.service.ChamadaEventoService;
+import chronos.tech.application.port.in.ChamadaEventoUseCase;
 import chronos.tech.application.port.in.EventoUseCase;
-import chronos.tech.application.service.FormularioExternoService;
+import chronos.tech.application.port.in.FormularioExternoUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,7 +32,7 @@ import java.util.Map;
 public class EventoController {
 
     private final EventoUseCase service;
-    private final FormularioExternoService formularioExternoService;
+    private final FormularioExternoUseCase formularioExternoService;
 
     @Operation(
             summary = "Gera o formulario para externos",
@@ -50,7 +50,7 @@ public class EventoController {
                 .orElse(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build());
     }
 
-    private final ChamadaEventoService chamadaEventoService;
+    private final ChamadaEventoUseCase chamadaEventoService;
 
     @GetMapping("/{id}/chamada")
     public ResponseEntity<EventoChamadaResponseDTO> getChamada(@PathVariable Integer id) {

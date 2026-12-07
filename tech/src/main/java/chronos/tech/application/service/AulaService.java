@@ -41,16 +41,27 @@ import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Duration;
 import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 @RequiredArgsConstructor
 public class AulaService implements AulaUseCase {
+    private static final Logger log = LoggerFactory.getLogger(AulaService.class);
+    private static final Duration DURACAO_PADRAO_AULA = Duration.ofMinutes(90);
+    private static final DateTimeFormatter FORMATADOR_DATA_IMPORTACAO =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter FORMATADOR_HORA_IMPORTACAO =
+            DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
     private final AulaRepository repository;
     private final AulaMapper mapper;
@@ -215,12 +226,12 @@ public class AulaService implements AulaUseCase {
 
         try {
             linhasBrutas = ExcelProcessor.extrairDados(file);
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Falha crítica ao ler o arquivo Excel: " + e.getMessage());
+            log.warn("Falha ao interpretar o arquivo Excel de cronograma.", e);
+            throw new IllegalArgumentException("Arquivo Excel inválido ou impossível de ler.");
         }
-
-        DateTimeFormatter formatadorData = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        DateTimeFormatter formatadorHora = DateTimeFormatter.ofPattern("HH:mm");
 
         for (LinhaPlanilhaDTO linha : linhasBrutas) {
             try {
@@ -229,11 +240,12 @@ public class AulaService implements AulaUseCase {
                 LocalTime localHoraFim;
 
                 try {
-                    localData = LocalDate.parse(linha.data(), formatadorData);
-                    localHoraInicio = LocalTime.parse(linha.horario().trim(), formatadorHora);
-                    localHoraFim = localHoraInicio.plusHours(1).plusMinutes(30);
-                } catch (Exception e) {
-                    throw new RuntimeException("Formato de data ou hora inválido no Excel. Use 'dd/MM/yyyy' e 'HH:mm'");
+                    localData = LocalDate.parse(linha.data().trim(), FORMATADOR_DATA_IMPORTACAO);
+                    localHoraInicio = LocalTime.parse(linha.horario().trim(), FORMATADOR_HORA_IMPORTACAO);
+                    localHoraFim = calcularHoraFim(localHoraInicio, null);
+                } catch (DateTimeParseException e) {
+                    throw new IllegalArgumentException(
+                            "Data ou horário inválido. Use data dd/MM/aaaa e horário HH:mm.");
                 }
 
                 Date dataFormatada = Date.valueOf(localData);
@@ -349,7 +361,7 @@ public class AulaService implements AulaUseCase {
                         horaStr = "0" + horaStr;
                     }
                     LocalTime localHoraInicio = LocalTime.parse(horaStr);
-                    LocalTime localHoraFim = localHoraInicio.plusHours(2);
+                    LocalTime localHoraFim = calcularHoraFim(localHoraInicio, aula);
 
                     Date dataBanco = Date.valueOf(localData);
                     Time inicioBanco = Time.valueOf(localHoraInicio);
@@ -368,6 +380,18 @@ public class AulaService implements AulaUseCase {
 
             repository.save(aula);
         }
+    }
+
+    private static LocalTime calcularHoraFim(LocalTime horaInicio, Aula aulaExistente) {
+        Duration duracao = DURACAO_PADRAO_AULA;
+        if (aulaExistente != null && aulaExistente.getHoraInicio() != null && aulaExistente.getHoraFim() != null) {
+            Duration duracaoExistente = Duration.between(
+                    aulaExistente.getHoraInicio().toLocalTime(), aulaExistente.getHoraFim().toLocalTime());
+            if (!duracaoExistente.isZero() && !duracaoExistente.isNegative()) {
+                duracao = duracaoExistente;
+            }
+        }
+        return horaInicio.plus(duracao);
     }
 
     private void validarConflitosDeRemanejamento(Aula aula, Date data, Time inicio, Time fim) {

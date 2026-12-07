@@ -124,10 +124,14 @@ public class AuthService implements AuthUseCase {
             throw new RuntimeException("Refresh token inválido ou expirado");
         }
 
+        Usuario usuario = usuarioRepository.findByEmailLogin(username)
+                .filter(candidato -> Boolean.TRUE.equals(candidato.getStatusAtivo()))
+                .orElseThrow(() -> new RuntimeException("Usuário inativo ou não encontrado"));
+
         return new AuthResponseDTO(
-                jwtService.generateToken(username),
+                jwtService.generateToken(usuario.getEmailLogin()),
                 "Bearer",
-                jwtService.generateRefreshToken(username),
+                jwtService.generateRefreshToken(usuario.getEmailLogin()),
                 null,
                 null // Adicionado nulo ou carregue os perfis se o DTO exigir
         );
