@@ -1,6 +1,7 @@
 package chronos.tech.application.service;
 
 import chronos.tech.application.port.out.GoogleFormsPort;
+import chronos.tech.application.port.in.FormularioExternoUseCase;
 import chronos.tech.domain.model.classes.Evento;
 import chronos.tech.domain.port.EventoRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,7 @@ import java.util.Optional;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class FormularioExternoService {
+public class FormularioExternoService implements FormularioExternoUseCase {
 
     private final ObjectProvider<GoogleFormsPort> google;   // vazio quando chronos.google.enabled=false
     private final EventoRepository eventoRepository;

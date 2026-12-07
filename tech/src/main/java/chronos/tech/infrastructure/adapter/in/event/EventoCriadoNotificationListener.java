@@ -3,9 +3,9 @@ package chronos.tech.infrastructure.adapter.in.event;
 import chronos.tech.application.dto.notification.EventoEmailData;
 import chronos.tech.application.event.EventoCriadoEvent;
 import chronos.tech.application.port.out.EmailNotificationPort;
+import chronos.tech.application.port.in.FormularioExternoUseCase;
 import chronos.tech.application.service.EventoEmailTemplateRenderer;
 import chronos.tech.application.service.EventoNotificationDataService;
-import chronos.tech.application.service.FormularioExternoService;
 import chronos.tech.domain.model.classes.EventoDestinatario;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +23,7 @@ public class EventoCriadoNotificationListener {
     private final EventoNotificationDataService dataService;
     private final EventoEmailTemplateRenderer templateRenderer;
     private final EmailNotificationPort emailNotificationPort;
-    private final FormularioExternoService formularioExternoService;
+    private final FormularioExternoUseCase formularioExternoService;
 
     @Async("eventNotificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

@@ -4,6 +4,7 @@ import chronos.tech.application.dto.evento.AtualizarChamadaEventoRequestDTO;
 import chronos.tech.application.dto.evento.EventoChamadaResponseDTO;
 import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaRequestDTO;
 import chronos.tech.application.dto.evento.ConfirmarPresencaBiometriaResponseDTO;
+import chronos.tech.application.port.in.ChamadaEventoUseCase;
 import chronos.tech.application.port.out.CryptoPort;
 import chronos.tech.domain.model.classes.Evento;
 import chronos.tech.domain.model.classes.ParticipacaoEvento;
@@ -29,7 +30,7 @@ import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
-public class ChamadaEventoService {
+public class ChamadaEventoService implements ChamadaEventoUseCase {
     private static final int PRAZO_EDICAO_DIAS = 30;
     private static final ZoneId FUSO_NEGOCIO = ZoneId.of("America/Sao_Paulo");
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();

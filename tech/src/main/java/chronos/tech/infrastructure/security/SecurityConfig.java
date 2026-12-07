@@ -86,6 +86,8 @@ public class SecurityConfig {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
         auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll();
         auth.requestMatchers("/auth/login", "/auth/refresh", "/actuator/health").permitAll();
+        auth.requestMatchers("/actuator/metrics", "/actuator/metrics/**")
+                .hasAnyRole("DIRETOR", "ADMINISTRADOR");
         auth.requestMatchers("/oauth2/google/authorize", "/oauth2/google/callback").permitAll();
         auth.requestMatchers(HttpMethod.POST, "/auth/register").hasRole("ADMINISTRADOR");
         auth.requestMatchers("/h2-console/**").denyAll();
