@@ -113,4 +113,10 @@ class GoogleFormsRestAdapterTest {
         assertFalse(empty.getFirst().aceitaEmail());
         server.verify();
     }
+
+    @Test
+    void iniciaSemFalharQuandoArquivoDeCredenciaisNaoExiste() {
+        assertDoesNotThrow(() -> new GoogleFormsRestAdapter(
+                "service-account", "arquivo-inexistente.json", "", "", ""));
+    }
 }

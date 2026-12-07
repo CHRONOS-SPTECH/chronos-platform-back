@@ -3,6 +3,7 @@ package chronos.tech.infrastructure.adapter.out.google;
 import chronos.tech.application.port.out.GoogleFormsPort;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.auth.oauth2.UserCredentials;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -11,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -20,7 +22,8 @@ import java.time.ZoneId;
 import java.util.*;
 
 @Component
-@ConditionalOnProperty(name = "chronos.google.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "chronos.google.enabled", havingValue = "true", matchIfMissing = false)
+@Slf4j
 public class GoogleFormsRestAdapter implements GoogleFormsPort {
 
     // Estes títulos são a "chave" para achar as respostas depois. Não renomeie sem pensar.
@@ -47,22 +50,39 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
             @Value("${chronos.google.oauth.client-id:}") String oauthClientId,
             @Value("${chronos.google.oauth.client-secret:}") String oauthClientSecret,
             @Value("${chronos.google.oauth.refresh-token:}") String oauthRefreshToken
-    ) throws IOException {
+    ) {
         this.authMode = authMode;
         this.oauthClientId = oauthClientId;
         this.oauthClientSecret = oauthClientSecret;
         this.oauthRefreshToken = oauthRefreshToken;
 
+        GoogleCredentials loadedCredentials;
         if ("service-account".equalsIgnoreCase(authMode)) {
-            try (var chave = new FileInputStream(caminhoChave)) {
-                this.credentials = GoogleCredentials.fromStream(chave).createScoped(scopes());
+            if (caminhoChave == null || caminhoChave.isBlank()) {
+                log.warn("Google Forms habilitado, mas o caminho de credenciais não foi configurado. Integração ficará indisponível.");
+                loadedCredentials = null;
+            } else {
+                File chaveArquivo = new File(caminhoChave);
+                if (!chaveArquivo.exists() || !chaveArquivo.isFile() || !chaveArquivo.canRead()) {
+                    log.warn("Google Forms habilitado, mas credenciais não encontradas em {}. Integração ficará indisponível.", caminhoChave);
+                    loadedCredentials = null;
+                } else {
+                    try (var chave = new FileInputStream(chaveArquivo)) {
+                        loadedCredentials = GoogleCredentials.fromStream(chave).createScoped(scopes());
+                    } catch (IOException e) {
+                        log.warn("Não foi possível carregar as credenciais do Google em {}. Integração ficará indisponível.", caminhoChave, e);
+                        loadedCredentials = null;
+                    }
+                }
             }
+
         } else if ("oauth-user".equalsIgnoreCase(authMode)) {
-            // OAuth de usuário é criado sob demanda para permitir o bootstrap local sem refresh token.
-            this.credentials = null;
+            // Credenciais OAuth são criadas sob demanda; esta inicialização não exige refresh token.
+            loadedCredentials = null;
         } else {
             throw new IllegalArgumentException("GOOGLE_AUTH_MODE deve ser service-account ou oauth-user");
         }
+        this.credentials = loadedCredentials;
 
         this.forms = criarClienteGoogle("https://forms.googleapis.com/v1");
         this.drive = criarClienteGoogle("https://www.googleapis.com/drive/v3");
@@ -162,6 +182,9 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         try {
             GoogleCredentials activeCredentials = "oauth-user".equalsIgnoreCase(authMode)
                     ? oauthCredentials() : credentials;
+            if (activeCredentials == null) {
+                throw new IllegalStateException("Credenciais do Google não configuradas ou arquivo indisponível");
+            }
             activeCredentials.refreshIfExpired();
             return "Bearer " + activeCredentials.getAccessToken().getTokenValue();
         } catch (IOException e) {
