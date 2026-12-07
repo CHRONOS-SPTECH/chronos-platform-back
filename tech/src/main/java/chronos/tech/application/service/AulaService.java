@@ -215,8 +215,10 @@ public class AulaService implements AulaUseCase {
 
         try {
             linhasBrutas = ExcelProcessor.extrairDados(file);
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Falha crítica ao ler o arquivo Excel: " + e.getMessage());
+            throw new IllegalArgumentException("Não foi possível ler o arquivo Excel enviado.", e);
         }
 
         DateTimeFormatter formatadorData = DateTimeFormatter.ofPattern("dd/MM/yyyy");

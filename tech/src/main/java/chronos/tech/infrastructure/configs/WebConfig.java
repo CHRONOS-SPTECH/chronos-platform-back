@@ -21,13 +21,8 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Bean
     public MultipartConfigElement multipartConfigElement() {
-        // Usando a classe padrão do Jakarta Servlet diretamente, sem erros de importação
-        jakarta.servlet.MultipartConfigElement config = new jakarta.servlet.MultipartConfigElement(
-                "",
-                50L * 1024L * 1024L, // Max File Size (50MB)
-                50L * 1024L * 1024L, // Max Request Size (50MB)
-                0                    // File Size Threshold
-        );
-        return config;
+        long maxFileSize = 10L * 1024L * 1024L;
+        long maxRequestSize = 12L * 1024L * 1024L;
+        return new MultipartConfigElement("", maxFileSize, maxRequestSize, 0);
     }
 }

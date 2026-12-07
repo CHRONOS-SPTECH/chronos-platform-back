@@ -59,12 +59,17 @@ public class ChamadaEventoService {
         double melhorSimilaridade = -1;
         boolean possuiBiometria = false;
         for (ParticipacaoEvento participacao : participacaoRepository.findByEventoIdEvento(eventoId)) {
-            String cifrada = participacao.getPessoa().getBiometriaFacial();
+            var pessoa = participacao.getPessoa();
+            String cifrada = pessoa.getBiometriaFacial();
             if (cifrada == null || cifrada.isBlank()) continue;
             possuiBiometria = true;
             try {
-                List<Double> cadastrada = JSON_MAPPER.readValue(cryptoPort.decrypt(cifrada),
+                String biometria = cryptoPort.decrypt(cifrada);
+                List<Double> cadastrada = JSON_MAPPER.readValue(biometria,
                         JSON_MAPPER.getTypeFactory().constructCollectionType(ArrayList.class, Double.class));
+                if (cryptoPort.needsReencryption(cifrada)) {
+                    pessoa.setBiometriaFacial(cryptoPort.encrypt(biometria));
+                }
                 double score = similaridadeCosseno(captura, cadastrada);
                 if (score > melhorSimilaridade) {
                     melhor = participacao;
