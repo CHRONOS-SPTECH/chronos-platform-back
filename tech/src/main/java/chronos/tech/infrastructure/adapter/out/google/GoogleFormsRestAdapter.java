@@ -3,6 +3,7 @@ package chronos.tech.infrastructure.adapter.out.google;
 import chronos.tech.application.port.out.GoogleFormsPort;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.auth.oauth2.UserCredentials;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.ParameterizedTypeReference;
@@ -39,6 +40,7 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
     private final RestClient forms;
     private final RestClient drive;
 
+    @Autowired
     public GoogleFormsRestAdapter(
             @Value("${chronos.google.auth-mode:service-account}") String authMode,
             @Value("${chronos.google.credentials-path:/run/secrets/google-forms.json}") String caminhoChave,
