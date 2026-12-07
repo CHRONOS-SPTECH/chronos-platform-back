@@ -15,6 +15,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -31,7 +32,8 @@ public class AlunoController {
             content = @Content(schema = @Schema(implementation = AlunoListaResponseDTO.class)))
     @GetMapping
     public ResponseEntity<Page<AlunoListaResponseDTO>> getAllAlunos(
+            @RequestParam(name = "busca", required = false) String busca,
             @PageableDefault(size = 20, sort = "nome") Pageable pageable) {
-        return ResponseEntity.ok(pessoaService.getAllAlunos(pageable));
+        return ResponseEntity.ok(pessoaService.getAllAlunos(busca, pageable));
     }
 }

@@ -36,7 +36,7 @@
 
 ## Paginação
 
-Exemplo: `GET /alunos?page=0&size=20&sort=nome,asc`. O tamanho solicitado acima de 100 é limitado a 100. A API retorna a estrutura `Page` do Spring Data (`content`, `totalElements`, `totalPages`, `number`, `size` e metadados de página).
+Exemplos: `GET /alunos?page=0&size=20&sort=nome,asc` e `GET /alunos?busca=ana&page=0&size=20&sort=nome,asc`. `busca` remove espaços externos e procura trecho, sem diferenciar maiúsculas/minúsculas, em nome e e-mail. Ausente ou em branco mantém a listagem sem filtro. O tamanho solicitado acima de 100 é limitado a 100; busca é aplicada antes de paginar e também afeta `totalElements` e `totalPages`. A API retorna a estrutura `Page` do Spring Data (`content`, `totalElements`, `totalPages`, `number`, `size` e metadados de página).
 
 ## Cadastro com endereço
 

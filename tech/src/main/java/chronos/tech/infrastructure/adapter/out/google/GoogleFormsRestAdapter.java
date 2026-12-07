@@ -36,8 +36,8 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
     private final String oauthClientSecret;
     private final String oauthRefreshToken;
     private volatile GoogleCredentials oauthCredentials;
-    private final RestClient forms = criarClienteGoogle("https://forms.googleapis.com/v1");
-    private final RestClient drive = criarClienteGoogle("https://www.googleapis.com/drive/v3");
+    private final RestClient forms;
+    private final RestClient drive;
 
     public GoogleFormsRestAdapter(
             @Value("${chronos.google.auth-mode:service-account}") String authMode,
@@ -61,6 +61,19 @@ public class GoogleFormsRestAdapter implements GoogleFormsPort {
         } else {
             throw new IllegalArgumentException("GOOGLE_AUTH_MODE deve ser service-account ou oauth-user");
         }
+
+        this.forms = criarClienteGoogle("https://forms.googleapis.com/v1");
+        this.drive = criarClienteGoogle("https://www.googleapis.com/drive/v3");
+    }
+
+    GoogleFormsRestAdapter(RestClient forms, RestClient drive) {
+        this.authMode = "test";
+        this.oauthClientId = "";
+        this.oauthClientSecret = "";
+        this.oauthRefreshToken = "";
+        this.credentials = null;
+        this.forms = forms;
+        this.drive = drive;
     }
 
     @Override

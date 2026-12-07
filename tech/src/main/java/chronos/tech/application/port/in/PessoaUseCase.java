@@ -25,7 +25,7 @@ public interface PessoaUseCase {
 
     Page<PessoaPublicoExternoListaResponseDTO> getAllPersons(Pageable pageable);
     List<PessoaResumidoResponseDTO> getInstrutores();
-    Page<AlunoListaResponseDTO> getAllAlunos(Pageable pageable);
+    Page<AlunoListaResponseDTO> getAllAlunos(String busca, Pageable pageable);
 
     PessoaResponseDTO updatePessoa(Long id, PessoaRequestDTO pessoaAtualizado);
 

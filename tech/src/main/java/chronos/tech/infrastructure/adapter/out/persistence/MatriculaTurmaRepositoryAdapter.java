@@ -56,8 +56,9 @@ public class MatriculaTurmaRepositoryAdapter implements MatriculaTurmaRepository
     }
 
     @Override
-    public Page<Pessoa> findAlunos(Pageable pageable) {
-        return repository.findAlunos(pageable);
+    public Page<Pessoa> findAlunos(String busca, Pageable pageable) {
+        String termo = busca == null ? "" : busca.trim();
+        return repository.findAlunos(termo, pageable);
     }
 
     @Override

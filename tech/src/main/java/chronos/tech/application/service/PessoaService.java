@@ -150,8 +150,9 @@ public class PessoaService implements PessoaUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AlunoListaResponseDTO> getAllAlunos(Pageable pageable) {
-        return matriculaTurmaRepository.findAlunos(normalize(pageable)).map(this::toAlunoLista);
+    public Page<AlunoListaResponseDTO> getAllAlunos(String busca, Pageable pageable) {
+        String buscaNormalizada = busca == null ? "" : busca.trim();
+        return matriculaTurmaRepository.findAlunos(buscaNormalizada, normalize(pageable)).map(this::toAlunoLista);
     }
 
     private PessoaPublicoExternoListaResponseDTO toPublicoExternoLista(Pessoa pessoa) {

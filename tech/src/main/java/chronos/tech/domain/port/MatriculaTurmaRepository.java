@@ -19,7 +19,7 @@ public interface MatriculaTurmaRepository {
     List<MatriculaTurma> findByTurmaIdTurma(Integer turmaId);
     List<MatriculaTurma> findByPessoaIdPessoa(Integer pessoaId);
     Page<MatriculaTurma> findByTurmaIdTurma(Integer turmaId, Pageable pageable);
-    Page<Pessoa> findAlunos(Pageable pageable);
+    Page<Pessoa> findAlunos(String busca, Pageable pageable);
     Page<Pessoa> findAlunosDisponiveis(Integer turmaId, Pageable pageable);
     List<EventoDestinatario> findDestinatariosAtivosEmTurmasIniciadas(List<Integer> turmaIds, LocalDate hoje);
 }
