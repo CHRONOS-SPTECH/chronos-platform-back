@@ -55,6 +55,20 @@ class AuthorizationIntegrationTest {
     }
 
     @Test
+    void administradorPodeConsultarMetricas() throws Exception {
+        mockMvc.perform(get("/actuator/metrics")
+                        .with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void instrutorNaoPodeConsultarMetricas() throws Exception {
+        mockMvc.perform(get("/actuator/metrics")
+                        .with(user("instrutor").roles("INSTRUTOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void operacoesDeUsuarioExigemPapelAdministradorCorreto() throws Exception {
         assertEquals("hasRole('ADMINISTRADOR')", UsuarioController.class
                 .getMethod("cadastrar", chronos.tech.application.dto.usuario.UsuarioRequestDTO.class)

@@ -12,6 +12,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class JwtAuthenticationFilterTest {
@@ -36,7 +38,39 @@ class JwtAuthenticationFilterTest {
         assertRequestDoesNotAuthenticate(jwtService.generateRefreshToken("usuario@chronos.org"), userDetails);
     }
 
+    @Test
+    void tokenExpiradoNaoAutenticaRequisicaoDeApi() throws Exception {
+        JwtService expiredTokenIssuer = new JwtService("01234567890123456789012345678901", -1);
+        UserDetails userDetails = User.withUsername("usuario@chronos.org").password("x")
+                .authorities("ROLE_ADMINISTRADOR").build();
+
+        assertRequestDoesNotAuthenticate(expiredTokenIssuer.generateToken("usuario@chronos.org"), userDetails,
+                expiredTokenIssuer);
+    }
+
+    @Test
+    void accessTokenValidoAutenticaRequisicao() throws Exception {
+        UserDetails userDetails = User.withUsername("usuario@chronos.org").password("x")
+                .authorities("ROLE_ADMINISTRADOR").build();
+
+        Authentication authentication = authenticate(jwtService.generateToken("usuario@chronos.org"),
+                userDetails, jwtService);
+
+        assertNotNull(authentication);
+        assertEquals("usuario@chronos.org", authentication.getName());
+    }
+
     private void assertRequestDoesNotAuthenticate(String token, UserDetails userDetails) throws Exception {
+        assertNull(authenticate(token, userDetails, jwtService));
+    }
+
+    private void assertRequestDoesNotAuthenticate(String token, UserDetails userDetails,
+                                                 JwtService tokenService) throws Exception {
+        assertNull(authenticate(token, userDetails, tokenService));
+    }
+
+    private Authentication authenticate(String token, UserDetails userDetails, JwtService tokenService)
+            throws Exception {
         SecurityContextHolder.clearContext();
         CustomUserDetailsService userDetailsService = new CustomUserDetailsService(null, null) {
             @Override
@@ -44,7 +78,7 @@ class JwtAuthenticationFilterTest {
                 return userDetails;
             }
         };
-        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService, userDetailsService);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(tokenService, userDetailsService);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/pessoas");
         request.setServletPath("/pessoas");
         request.addHeader("Authorization", "Bearer " + token);
@@ -55,6 +89,6 @@ class JwtAuthenticationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        assertNull(observedAuthentication.get());
+        return observedAuthentication.get();
     }
 }
