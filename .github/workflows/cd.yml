@@ -1,5 +1,5 @@
 
-name: CD do projeto
+name: CD do projetoo
 
 on:
   workflow_dispatch:
