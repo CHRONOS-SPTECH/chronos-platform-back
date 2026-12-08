@@ -1,11 +1,11 @@
 
-name: CD do projetoo
+name: CD do projeto
 
 on:
   push:
     branches:
       - main
-    workflow_dispatch:
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -13,42 +13,45 @@ jobs:
     runs-on: self-hosted
 
     steps:
+      # 1. Autenticar no Docker Hub
       - name: Login no Docker Hub
         run: |
-          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
+          echo "${{ secrets.DOCKERHUB_TOKEN }}" | sudo docker login \
             -u "${{ secrets.DOCKERHUB_USERNAME }}" \
             --password-stdin
 
-      - name: Baixar imagem atualizada
+      # 2. Baixar a imagem atualizada
+      - name: Baixar imagem do Docker Hub
         run: |
-          docker pull chronoskairoz/chronos-platform-back:latest
+          sudo docker pull chronoskairoz/chronos-platform-back:latest
 
-      - name: Configurar Docker Compose para usar a imagem do Docker Hub
+      # 3. Configurar Compose para utilizar a imagem do Docker Hub
+      - name: Configurar Docker Compose
         run: |
-          cd /opt/chronos/backend
-
-          cat > docker-compose.cd.yml <<'EOF'
+          sudo tee /opt/chronos/backend/docker-compose.cd.yml > /dev/null <<'EOF'
           services:
             backend:
               image: chronoskairoz/chronos-platform-back:latest
               build: null
           EOF
 
-      - name: Validar configuração do Compose
+      # 4. Validar a configuração
+      - name: Validar Docker Compose
         run: |
           cd /opt/chronos/backend
 
-          docker compose \
+          sudo docker compose \
             -f docker-compose.yml \
             -f docker-compose.aws.yml \
             -f docker-compose.cd.yml \
             config --services
 
-      - name: Atualizar somente o Backend
+      # 5. Atualizar somente o backend
+      - name: Atualizar Backend
         run: |
           cd /opt/chronos/backend
 
-          docker compose \
+          sudo docker compose \
             -f docker-compose.yml \
             -f docker-compose.aws.yml \
             -f docker-compose.cd.yml \
@@ -58,31 +61,48 @@ jobs:
             --force-recreate \
             backend
 
-      - name: Verificar Backend
+      # 6. Verificar se o backend está funcionando
+      - name: Verificar saúde do Backend
         run: |
           cd /opt/chronos/backend
 
-          docker compose \
-            -f docker-compose.yml \
-            -f docker-compose.aws.yml \
-            -f docker-compose.cd.yml \
-            ps backend
-
           for attempt in $(seq 1 30); do
+
             if curl -fsS http://127.0.0.1:8080/actuator/health; then
+              echo ""
               echo "Backend está funcionando!"
               exit 0
             fi
 
             echo "Aguardando API iniciar ($attempt/30)..."
             sleep 10
+
           done
 
           echo "Erro: Backend não respondeu dentro do tempo esperado."
-          docker compose \
+
+          sudo docker compose \
             -f docker-compose.yml \
             -f docker-compose.aws.yml \
             -f docker-compose.cd.yml \
             logs --tail=100 backend
 
           exit 1
+
+      # 7. Mostrar status dos containers
+      - name: Exibir status dos serviços
+        if: success()
+        run: |
+          cd /opt/chronos/backend
+
+          sudo docker compose \
+            -f docker-compose.yml \
+            -f docker-compose.aws.yml \
+            -f docker-compose.cd.yml \
+            ps
+
+      # 8. Logout do Docker Hub
+      - name: Logout do Docker Hub
+        if: always()
+        run: |
+          sudo docker logout
