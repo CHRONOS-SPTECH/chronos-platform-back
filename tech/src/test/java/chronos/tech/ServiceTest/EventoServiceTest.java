@@ -8,7 +8,10 @@ import chronos.tech.application.service.EventoService;
 import chronos.tech.domain.model.classes.*;
 import chronos.tech.domain.port.CategoriaAtividadeRepository;
 import chronos.tech.domain.port.EventoRepository;
+import chronos.tech.domain.port.MatriculaTurmaRepository;
+import chronos.tech.domain.port.ParticipacaoRepository;
 import chronos.tech.domain.port.SecretariaRepository;
+import chronos.tech.domain.port.TipoParticipacaoRepository;
 import chronos.tech.domain.port.TurmaRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +35,9 @@ class EventoServiceTest {
     @Mock private CategoriaAtividadeRepository categorias;
     @Mock private SecretariaRepository secretarias;
     @Mock private TurmaRepository turmas;
+    @Mock private MatriculaTurmaRepository matriculas;
+    @Mock private ParticipacaoRepository participacoes;
+    @Mock private TipoParticipacaoRepository tiposParticipacao;
     @Mock private EventoMapper mapper;
     @Mock private ApplicationEventPublisher publisher;
     @InjectMocks private EventoService service;
@@ -42,10 +48,15 @@ class EventoServiceTest {
         CategoriaAtividade categoria = new CategoriaAtividade();
         Secretaria secretaria = new Secretaria();
         Turma turma = new Turma(); turma.setIdTurma(4);
+        Pessoa aluno = new Pessoa(); aluno.setIdPessoa(12);
+        TipoParticipacao tipo = new TipoParticipacao();
+        MatriculaTurma matricula = new MatriculaTurma(); matricula.setPessoa(aluno);
         Evento model = new Evento();
         when(categorias.findById(2L)).thenReturn(Optional.of(categoria));
         when(secretarias.findById(3L)).thenReturn(Optional.of(secretaria));
         when(turmas.findById(4L)).thenReturn(Optional.of(turma));
+        when(tiposParticipacao.findByDescricao("Assistente")).thenReturn(Optional.of(tipo));
+        when(matriculas.findByTurmaIdTurma(4)).thenReturn(List.of(matricula));
         when(mapper.toModel(request)).thenReturn(model);
         when(eventos.save(model)).thenAnswer(invocation -> { model.setIdEvento(9); return model; });
         when(mapper.toResponse(model)).thenReturn(response(9));
@@ -57,6 +68,12 @@ class EventoServiceTest {
         assertSame(secretaria, model.getIdSecretaria());
         assertEquals(1, model.getTurmas().size());
         assertEquals("Agendado", model.getStatusEvento());
+        verify(participacoes, times(1)).save(argThat(participacao ->
+                participacao.getId().getIdEvento().equals(9)
+                        && participacao.getId().getIdPessoa().equals(12)
+                        && participacao.getEvento() == model
+                        && participacao.getPessoa() == aluno
+                        && participacao.getIdTipoParticipacao() == tipo));
         verify(publisher).publishEvent(any(EventoCriadoEvent.class));
     }
 

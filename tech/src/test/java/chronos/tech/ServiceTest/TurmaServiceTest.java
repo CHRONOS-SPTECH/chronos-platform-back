@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,6 +54,8 @@ class TurmaServiceTest {
 
     @InjectMocks
     private TurmaService service;
+
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Sao_Paulo");
 
     @Test
     void deveRetornarTodasAsTurmas() {
@@ -153,9 +156,9 @@ class TurmaServiceTest {
         turmaExistente.setNomeTurma("Turma Antiga");
         turmaExistente.setStatusTurma(StatusTurma.NAO_INICIADA);
 
-        TurmaRequestDTO requestDTO = new TurmaRequestDTO("Turma Atualizada", LocalDate.now(), null, null);
+        TurmaRequestDTO requestDTO = new TurmaRequestDTO("Turma Atualizada", LocalDate.now(BUSINESS_ZONE), null, null);
 
-        TurmaResponseDTO responseDTO = new TurmaResponseDTO(1, "Turma Atualizada", LocalDate.now(), null, StatusTurma.NAO_INICIADA, 0.0);
+        TurmaResponseDTO responseDTO = new TurmaResponseDTO(1, "Turma Atualizada", LocalDate.now(BUSINESS_ZONE), null, StatusTurma.NAO_INICIADA, 0.0);
 
         when(repository.findById(id)).thenReturn(Optional.of(turmaExistente));
         when(repository.save(turmaExistente)).thenReturn(turmaExistente);
@@ -177,7 +180,7 @@ class TurmaServiceTest {
 
         Long id = 1L;
 
-        TurmaRequestDTO requestDTO = new TurmaRequestDTO("Turma Atualizada", LocalDate.now(), null, StatusTurma.EM_ANDAMENTO);
+        TurmaRequestDTO requestDTO = new TurmaRequestDTO("Turma Atualizada", LocalDate.now(BUSINESS_ZONE), null, StatusTurma.EM_ANDAMENTO);
 
         when(repository.findById(id)).thenReturn(Optional.empty());
 
@@ -257,13 +260,13 @@ class TurmaServiceTest {
     @Test
     void iniciaEEncerraTurmaPeloFluxoComPendenciasDeFormacao() {
         Turma turma = new Turma(); turma.setIdTurma(10); turma.setNomeTurma("Turma ciclo");
-        turma.setStatusTurma(StatusTurma.NAO_INICIADA); turma.setDataInicio(LocalDate.now().minusDays(1));
+        turma.setStatusTurma(StatusTurma.NAO_INICIADA); turma.setDataInicio(LocalDate.now(BUSINESS_ZONE).minusDays(1));
         when(repository.findById(10L)).thenReturn(Optional.of(turma));
         when(repository.save(turma)).thenReturn(turma);
 
         assertEquals(StatusTurma.EM_ANDAMENTO, service.iniciarTurma(10L).status_turma());
         assertEquals(StatusTurma.CONCLUIDA, service.encerrarTurma(10L).status_turma());
-        assertEquals(LocalDate.now(), turma.getDataEncerramento());
+        assertEquals(LocalDate.now(BUSINESS_ZONE), turma.getDataEncerramento());
         verify(formacaoTurmaService).criarPendencias(turma);
     }
 
@@ -298,7 +301,7 @@ class TurmaServiceTest {
 
     @Test
     void impedeCriacaoDuplicadaDatasInvertidasEStatusFinalDireto() {
-        var duplicate = new TurmaRequestDTO(" Turma A ", LocalDate.now(), null, StatusTurma.NAO_INICIADA);
+        var duplicate = new TurmaRequestDTO(" Turma A ", LocalDate.now(BUSINESS_ZONE), null, StatusTurma.NAO_INICIADA);
         when(repository.existsByNomeTurmaIgnoreCase("Turma A")).thenReturn(true);
         assertEquals(409, assertThrows(org.springframework.web.server.ResponseStatusException.class,
                 () -> service.saveTurma(duplicate)).getStatusCode().value());
@@ -329,7 +332,7 @@ class TurmaServiceTest {
 
         Pessoa active = new Pessoa(); active.setIdPessoa(5); active.setNome("Ana"); active.setEmail("ana@teste.com");
         Pessoa inactive = new Pessoa(); inactive.setIdPessoa(6); inactive.setNome("Bia");
-        inactive.setEmail("bia@teste.com"); inactive.setDataSaida(LocalDate.now());
+        inactive.setEmail("bia@teste.com"); inactive.setDataSaida(LocalDate.now(BUSINESS_ZONE));
         MatriculaTurma m1 = new MatriculaTurma(); m1.setPessoa(active);
         MatriculaTurma m2 = new MatriculaTurma(); m2.setPessoa(inactive);
         var pageable = PageRequest.of(0, 10);

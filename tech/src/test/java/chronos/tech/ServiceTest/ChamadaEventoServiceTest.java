@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,9 +34,11 @@ class ChamadaEventoServiceTest {
     @InjectMocks private ChamadaEventoService service;
     private Evento evento;
 
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Sao_Paulo");
+
     @BeforeEach
     void setup() {
-        evento = new Evento(); evento.setDataEvento(LocalDate.now());
+        evento = new Evento(); evento.setDataEvento(LocalDate.now(BUSINESS_ZONE));
         when(eventos.findById(1L)).thenReturn(Optional.of(evento));
     }
 
@@ -61,10 +64,10 @@ class ChamadaEventoServiceTest {
 
     @Test
     void rejeitaAtualizacaoForaDoPrazoPessoaNaoInscritaEJustificativaLonga() {
-        evento.setDataEvento(LocalDate.now().minusDays(31));
+        evento.setDataEvento(LocalDate.now(BUSINESS_ZONE).minusDays(31));
         assertThrows(ResponseStatusException.class, () -> service.atualizarChamada(1,
                 new AtualizarChamadaEventoRequestDTO(List.of())));
-        evento.setDataEvento(LocalDate.now());
+        evento.setDataEvento(LocalDate.now(BUSINESS_ZONE));
         when(participacoes.findByEventoIdEvento(1)).thenReturn(List.of());
         assertThrows(ResponseStatusException.class, () -> service.atualizarChamada(1,
                 new AtualizarChamadaEventoRequestDTO(List.of(
@@ -84,10 +87,10 @@ class ChamadaEventoServiceTest {
         assertFalse(result.correspondente());
         assertEquals("nenhuma_biometria_cadastrada", result.motivo());
 
-        evento.setDataEvento(LocalDate.now().plusDays(1));
+        evento.setDataEvento(LocalDate.now(BUSINESS_ZONE).plusDays(1));
         assertThrows(ResponseStatusException.class, () -> service.confirmarPresencaBiometria(1,
                 new ConfirmarPresencaBiometriaRequestDTO(List.of(1.0))));
-        evento.setDataEvento(LocalDate.now());
+        evento.setDataEvento(LocalDate.now(BUSINESS_ZONE));
         assertThrows(ResponseStatusException.class, () -> service.confirmarPresencaBiometria(1,
                 new ConfirmarPresencaBiometriaRequestDTO(List.of(Double.NaN))));
     }
