@@ -67,14 +67,28 @@ jobs:
           cd /opt/chronos/backend
 
           for attempt in $(seq 1 30); do
+            backend_id="$(sudo docker compose \
+              -f docker-compose.yml \
+              -f docker-compose.aws.yml \
+              -f docker-compose.cd.yml \
+              ps -q backend)"
 
-            if curl -fsS http://127.0.0.1:8080/actuator/health; then
-              echo ""
-              echo "Backend está funcionando!"
+            if [[ -z "$backend_id" ]]; then
+              echo "Container do backend ainda não foi encontrado ($attempt/30)..."
+              sleep 10
+              continue
+            fi
+
+            health_status="$(sudo docker inspect \
+              --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' \
+              "$backend_id")"
+
+            if [[ "$health_status" == "healthy" ]]; then
+              echo "Backend está saudável (health check HTTP do container)."
               exit 0
             fi
 
-            echo "Aguardando API iniciar ($attempt/30)..."
+            echo "Aguardando backend ficar saudável: $health_status ($attempt/30)..."
             sleep 10
 
           done
