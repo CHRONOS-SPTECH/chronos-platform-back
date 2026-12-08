@@ -1,22 +1,85 @@
-name: "Exemplo de CD"
+
+name: CD do projeto
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
   deploy:
+    name: Deploy Backend na EC2
     runs-on: self-hosted
+
     steps:
-      - name: Pull Docker image
-        run: docker pull chronoskairoz/chronos-platform-back:latest
+      - name: Login no Docker Hub
+        run: |
+          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
+            -u "${{ secrets.DOCKERHUB_USERNAME }}" \
+            --password-stdin
 
-      - name: Stop Docker container
-        run: docker stop chronos-platform-back || true
+      - name: Baixar imagem atualizada
+        run: |
+          docker pull chronoskairoz/chronos-platform-back:latest
 
-      - name: Remove Docker container
-        run: docker rm chronos-platform-back || true
+      - name: Configurar Docker Compose para usar a imagem do Docker Hub
+        run: |
+          cd /opt/chronos/backend
 
-      - name: Run Docker container
-        run: docker run --name chronos-platform-back -d --restart unless-stopped -p 8080:8080 chronoskairoz/chronos-platform-back:latest
+          cat > docker-compose.cd.yml <<'EOF'
+          services:
+            backend:
+              image: chronoskairoz/chronos-platform-back:latest
+              build: null
+          EOF
+
+      - name: Validar configuração do Compose
+        run: |
+          cd /opt/chronos/backend
+
+          docker compose \
+            -f docker-compose.yml \
+            -f docker-compose.aws.yml \
+            -f docker-compose.cd.yml \
+            config --services
+
+      - name: Atualizar somente o Backend
+        run: |
+          cd /opt/chronos/backend
+
+          docker compose \
+            -f docker-compose.yml \
+            -f docker-compose.aws.yml \
+            -f docker-compose.cd.yml \
+            up -d \
+            --no-deps \
+            --pull always \
+            --force-recreate \
+            backend
+
+      - name: Verificar Backend
+        run: |
+          cd /opt/chronos/backend
+
+          docker compose \
+            -f docker-compose.yml \
+            -f docker-compose.aws.yml \
+            -f docker-compose.cd.yml \
+            ps backend
+
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health; then
+              echo "Backend está funcionando!"
+              exit 0
+            fi
+
+            echo "Aguardando API iniciar ($attempt/30)..."
+            sleep 10
+          done
+
+          echo "Erro: Backend não respondeu dentro do tempo esperado."
+          docker compose \
+            -f docker-compose.yml \
+            -f docker-compose.aws.yml \
+            -f docker-compose.cd.yml \
+            logs --tail=100 backend
+
+          exit 1
