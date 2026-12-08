@@ -1,0 +1,22 @@
+name: "Exemplo de CD"
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Pull Docker image
+        run: docker pull chronoskairoz/chronos-platform-back:latest
+
+      - name: Stop Docker container
+        run: docker stop chronos-platform-back || true
+
+      - name: Remove Docker container
+        run: docker rm chronos-platform-back || true
+
+      - name: Run Docker container
+        run: docker run --name chronos-platform-back -d --restart unless-stopped -p 8080:8080 chronoskairoz/chronos-platform-back:latest
